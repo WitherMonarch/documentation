@@ -6,6 +6,7 @@ Homelab notes, guides and quality-of-life tips, written as I build and fix thing
 
 - [`guides/`](guides/): step-by-step how-tos (Proxmox and more)
 - [`homelab/`](homelab/): notes on my own setup (added over time)
+- [`ai/`](ai/): projects I designed, built with Claude's help on the code, scripts and troubleshooting
 - `tips/`: small fixes, snippets and cheat sheets (added over time)
 
 ## Notes

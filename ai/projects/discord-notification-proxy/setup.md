@@ -35,7 +35,6 @@ Unless noted, run the commands on the VM as root (`sudo -i`).
 11. [Verify](#11-verify)
 12. [Day-to-day operation](#12-day-to-day-operation)
 13. [Troubleshooting](#13-troubleshooting)
-14. [Removal](#14-removal)
 
 ## 1. VM
 
@@ -87,9 +86,12 @@ apt-get install -y --no-install-recommends \
     python3-discord python3-dbus-next needrestart logrotate curl
 
 # Official Discord .deb: the download link redirects to the current version
-curl -fL -o /opt/discord-notify/debs/discord.deb 'https://discord.com/api/download?platform=linux&format=deb'
-dpkg-deb -f /opt/discord-notify/debs/discord.deb Package Version Maintainer    # expect: discord, <version>, Discord Maintainer Team
-apt-get install -y --no-install-recommends /opt/discord-notify/debs/discord.deb
+curl -fL -o /opt/discord-notify/debs/discord.deb.part 'https://discord.com/api/download?platform=linux&format=deb'
+dpkg-deb -f /opt/discord-notify/debs/discord.deb.part Package Version Maintainer    # expect: discord, <version>, Discord Maintainer Team
+# versioned name, so discord-deb-update's cleanup (keeps the two newest discord-*.deb) covers it
+V=$(dpkg-deb -f /opt/discord-notify/debs/discord.deb.part Version)
+mv /opt/discord-notify/debs/discord.deb.part "/opt/discord-notify/debs/discord-$V.deb"
+apt-get install -y --no-install-recommends "/opt/discord-notify/debs/discord-$V.deb"
 ```
 
 - **`libpulse0` is required.** Without it, Discord shows "your Discord installation is corrupt" after login.
@@ -271,7 +273,7 @@ Discord now waits at its login screen.
 What the pieces do:
 
 - `discord-deb-update` runs before every Discord start and once a day. It installs a newer official `.deb` if there is one, and waits up to 10 minutes for apt's lock.
-- `unattended-upgrades` (enabled on the Debian cloud image) installs Debian security updates around 06:30. needrestart then restarts services using outdated libraries automatically, but never `discord-xvfb` or `discord-dbus`.
+- `unattended-upgrades` (enabled on the Debian cloud image) installs Debian security updates in the early morning: Debian's `apt-daily-upgrade.timer` fires at 06:00 plus a random delay of up to 1 hour, so between about 06:00 and 07:00. needrestart then restarts services using outdated libraries automatically, but never `discord-xvfb` or `discord-dbus`.
 
 ## 10. Log in to Discord once
 
@@ -395,27 +397,6 @@ The updater should finish before Discord starts, and Discord should be `READY` w
 | `publish failed (...), retrying` | ntfy down: `systemctl status ntfy`. The forwarder keeps retrying for 10 minutes. |
 | SSH warns that the host key changed after a Proxmox change | cloud-init regenerated keys after a VM rename. Verify the fingerprint on the VM console (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), then update `known_hosts`. |
 | Discord's sign-up captcha loops (for a test account) | Browser privacy settings or extensions, a VPN, or a flagged IP. Try a normal window, another network, or the app. |
-
-## 14. Removal
-
-This removes the proxy and its data, including the Discord login, ntfy accounts and logs. Make a VM backup first if you might want them back.
-
-```
-systemctl disable --now discord-watchdog discord discord-forwarder discord-presence discord-vnc discord-deb-update.timer discord-dbus discord-xvfb ntfy
-rm -f /etc/systemd/system/discord*.service /etc/systemd/system/discord-deb-update.timer
-rm -rf /etc/systemd/system/ntfy.service.d
-rm -f /etc/systemd/journald.conf.d/size.conf /etc/needrestart/conf.d/discord-notify.conf /etc/sysctl.d/90-discord-notify-swappiness.conf
-systemctl daemon-reload
-apt-get purge -y discord ntfy
-userdel discord
-rm -rf /opt/discord-notify
-```
-
-Also, by hand:
-
-- Delete the tunnel in Cloudflare.
-- Delete the bot application in the Developer Portal.
-- Log out the VM's session in Discord, under **User Settings → Devices**.
 
 ## Sources
 

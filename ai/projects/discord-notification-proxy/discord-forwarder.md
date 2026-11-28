@@ -57,7 +57,7 @@ RETRY_FOR = int(C.get("RETRY_FOR", "600"))
 TOKEN = kv(CRED)["NTFY_TOKEN"]
 
 queue: asyncio.Queue = asyncio.Queue(maxsize=50)
-# Discord's incoming-call notification body, e.g. "red started a call."
+# Discord's incoming-call notification body, e.g. "green started a call."
 CALL_RE = re.compile(r"^(.+) started a call\.$")
 
 

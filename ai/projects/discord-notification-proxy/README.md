@@ -24,7 +24,7 @@ Examples on this page use colours instead of real user names: `@red` is the acco
 Related pages:
 
 - [Topology and message flow](topology.md)
-- [Setup](setup.md): every command to build, verify, run and remove it
+- [Setup](setup.md): every command to build, verify and run it
 - [Forwarder](discord-forwarder.md)
 - [Presence watcher](discord-presence.md)
 - [Watchdog](discord-watchdog.md)
@@ -102,8 +102,6 @@ More in [Setup: day-to-day operation](setup.md#12-day-to-day-operation) and [tro
 - **Alerts in the first ~10 minutes after a Discord start are skipped**, except calls (see the presence rule). That includes reboots, Discord updates and watchdog restarts.
 - **Invisible status hides every platform from the bot**, so with Invisible every DM is forwarded.
 - **"Online" doesn't prove the user is looking at that device.** Mobile can also stay online briefly after leaving the Discord app.
-- **Cloudflare can read the alert text in transit**, because it terminates TLS for the tunnel. Set `CONTENT=sender` or `CONTENT=generic` in the forwarder's configuration to send less.
-- **Account risk.** Discord forbids automating user accounts. This setup runs the official client unmodified and uses a separate bot for presence, but running a logged-in client around the clock is the user's own risk.
 
 ## Sources
 
