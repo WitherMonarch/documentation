@@ -1,7 +1,5 @@
 # Discord notification proxy for phones without Google services
 
-Tested with: Debian 13 (trixie) cloud image, kernel 6.12.118, Discord desktop 1.0.171 (official `.deb`), ntfy 2.11.0 (Debian package), discord.py 2.5.0, dbus-next 0.2.3, cloudflared 2026.11.2, and the ntfy Android app from F-Droid on GrapheneOS. Partially tested: built and tested piece by piece on one VM, not replicated from scratch in one pass. See [Setup](setup.md).
-
 ## Purpose
 
 On a phone without Google Play services, such as GrapheneOS without sandboxed Play services, the Discord Android app gets no push notifications. Discord delivers its mobile push notifications through Firebase Cloud Messaging, which needs Google Play services. The app can read and send messages while it's open, but DMs and calls arriving while it's in the background or closed go unnoticed.
@@ -15,56 +13,52 @@ This project fills that gap without Google services on the phone and without an 
 
 Examples on this page use colours instead of real user names: `@red` is the account the proxy runs for, and `@green` is someone sending it a DM.
 
-## Architecture
+## How it works
 
-```mermaid
-flowchart LR
-    subgraph discord_cloud["Discord"]
-        GW["Discord gateway"]
-    end
+- The official Discord desktop app runs on a virtual display on the VM, logged in as the user, and raises a standard Linux desktop notification over D-Bus for each DM or call: title = sender, text = message.
+- No desktop environment is installed. The [forwarder](discord-forwarder.md) is the notification server on Discord's private session bus, so it receives every notification.
+- The forwarder checks the latest decision from the [presence watcher](discord-presence.md): **skip** if the user is online on mobile, web or desktop, **send** otherwise, or when the presence data is missing or more than 3 minutes old (fail open).
+- If it sends, it publishes to ntfy on `127.0.0.1` with a write-only token. An incoming call ("green started a call.") becomes **"@green is calling"**.
+- ntfy is reachable from the internet only through a Cloudflare Tunnel, with authentication required. The ntfy app on the phone keeps a WebSocket subscription and shows the alert, on Wi-Fi and on mobile data.
 
-    green(["@green sends a DM or calls"]) --> GW
+Related pages:
 
-    subgraph vm["VM (Debian 13, headless)"]
-        direction TB
-        XVFB["Xvfb :99<br/>virtual display, no input"]
-        APP["Official Discord desktop app<br/>logged in as @red"]
-        BUS["Private D-Bus session bus"]
-        FWD["discord-forwarder<br/>notification server"]
-        BOT["discord-presence<br/>bot watcher"]
-        PJSON[("presence.json")]
-        NTFY["ntfy server<br/>127.0.0.1 only"]
-        CF["cloudflared"]
-        APP --- XVFB
-        APP -- "Notify(title, text)" --> BUS --> FWD
-        BOT --> PJSON
-        FWD -- "check presence" --> PJSON
-        FWD -- "publish (token)" --> NTFY
-        NTFY --- CF
-    end
+- [Topology and message flow](topology.md)
+- [Setup](setup.md): every command to build, verify, run and remove it
+- [Forwarder](discord-forwarder.md)
+- [Presence watcher](discord-presence.md)
+- [Watchdog](discord-watchdog.md)
+- [.deb updater](discord-deb-update.md)
+- [Status script](discord-status.md)
+- [Display helpers](display-helpers.md)
+- [systemd units and drop-ins](systemd-units.md)
+- Example configuration: [`discord-notify.conf`](discord-notify.conf.example), [`presence.conf`](presence.conf.example), [`server.yml`](server.yml.example)
 
-    GW -- "DM / call event" --> APP
-    GW -- "@red's client_status<br/>(mobile / desktop / web)" --> BOT
-    CF -- "outbound tunnel" --> EDGE["Cloudflare edge<br/>HTTPS, public ntfy hostname"]
-    EDGE -- "WebSocket subscription" --> PHONE["ntfy app on the phone<br/>(GrapheneOS)"]
-    PHONE -. "user opens Discord on the phone" .-> GW
-```
+## Design
 
-What happens when `@green` sends `@red` a DM:
+- **Official clients only.** The VM runs the unmodified Discord desktop app with the user's normal login. Presence comes from an official bot account in a private server. The user token is never read, copied or used, and nothing sends fake input to Discord.
+- **The presence rule.** Discord tells bots one status per platform type (`mobile`, `desktop`, `web`), not per session, and the VM itself counts as `desktop`. An alert is skipped whenever any platform is `online`. That includes the VM's own first ~10 minutes after Discord starts, before Discord switches it to Idle. Calls are the exception: they are still sent during that window.
+- **Idle by itself.** The virtual display never gets input, so Discord on the VM goes Idle 10 minutes after it starts (measured: 10 min 9 s after connecting). Notification sounds must be turned off in the VM's Discord settings: with sounds on, every notification reset the display's idle timer and kept the VM Online.
+- **No message text on disk.** The forwarder keeps unsent alerts in memory only, retries for up to 10 minutes if ntfy is unreachable, and logs only "forwarded" or "skipped (reason)".
+- **Keeps itself running.** Every service starts at boot without a desktop login. The Discord login survives reboots, and the `.deb` and the app update themselves. A [watchdog](discord-watchdog.md) covers two failure modes seen in testing: a renderer crash that leaves a blank window, and an occasional hang on the splash screen.
+- **Everything custom in `/opt/discord-notify`**: scripts, configuration, the Discord profile (the `discord` user's home), ntfy's data and source copies of every file installed outside `/opt`. No file depends on a personal account.
 
-1. Discord delivers the message to every client of `@red`, including the desktop app on the VM.
-2. The desktop app raises a standard Linux desktop notification over D-Bus (`org.freedesktop.Notifications.Notify`): the title is the sender's name, and the text is the message.
-3. No desktop environment is installed, so `discord-forwarder` is the notification server on the VM's session bus and receives the call.
-4. The forwarder reads the latest presence decision from `presence.json`:
-   - **skip** if `@red` is online on mobile, web or desktop;
-   - **send** otherwise, or when the presence data is missing or more than 3 minutes old (fail open).
-5. If it sends, it publishes to ntfy on `127.0.0.1` with a write-only token: title = sender, text = message. An incoming call ("green started a call.") becomes **"@green is calling"**.
-6. ntfy is reachable from the internet only through a Cloudflare Tunnel, with authentication required. The ntfy app on the phone keeps a WebSocket subscription to the topic and shows the alert, also on mobile data.
+| Component | Configuration |
+|---|---|
+| VM | Debian 13 (trixie) generic cloud image, 1 vCPU, 2 GB RAM, 16 GB disk, 1 GB swap file |
+| Display | Xvfb `:99`, `1024x768x16`, `-noreset`, no TCP, no window manager |
+| Discord | Official desktop `.deb` (1.0.171 when tested), `--disable-gpu` |
+| Memory | Discord peaks at about 1.5 GB while starting, then settles at about 450–700 MB |
+| Notifications | ntfy 2.11.0 (Debian package) on `127.0.0.1:2586`, topic `discord-dm`, deny-all by default |
+| Remote access | Cloudflare Tunnel (`cloudflared`) |
+| Presence | discord.py 2.5.0 bot with Presence and Server Members intents, no permissions |
+| Phone | ntfy app from F-Droid (tested on GrapheneOS) |
+| Implementation | Python 3 (dbus-next, aiohttp, discord.py), Bash, systemd |
 
-## Components
+## Services
 
 | Component | Runs as | Role |
-| --- | --- | --- |
+|---|---|---|
 | `discord-xvfb` | `discord` | Xvfb virtual display `:99`, with a random X cookie and `-noreset` |
 | `discord-dbus` | `discord` | Private D-Bus session bus shared by Discord and the forwarder |
 | `discord` | `discord` | Official Discord desktop app; restarts on any unexpected exit |
@@ -76,18 +70,33 @@ What happens when `@green` sends `@red` a DM:
 | `ntfy` | `_ntfy` | ntfy server (Debian package), listening on `127.0.0.1`, deny-all by default |
 | `cloudflared` | root | Cloudflare Tunnel that publishes ntfy over HTTPS |
 
-Everything custom lives in `/opt/discord-notify`: scripts, configuration, the Discord profile (the `discord` user's home), ntfy's data and source copies of every file installed outside `/opt`. Full listings are in [Components](components.md).
+## Setup
 
-## Design
+Build it with [Setup](setup.md): VM and base system, packages and Discord, ntfy, Cloudflare Tunnel, the phone, the presence bot, the scripts and units, and a one-time Discord login over VNC through an SSH tunnel. The scripts and units are on their own pages (see Related pages), and the configuration files have examples.
 
-- **Official clients only.** The VM runs the unmodified Discord desktop app with the user's normal login. Presence comes from an official bot account in a private server. The user token is never read, copied or used, and nothing sends fake input to Discord.
-- **The presence rule.** Discord tells bots one status per platform type (`mobile`, `desktop`, `web`), not per session, and the VM itself counts as `desktop`. An alert is skipped whenever any platform is `online`. That includes the VM's own first ~10 minutes after Discord starts, before Discord switches it to Idle. Calls are the exception: they are still sent during that window.
-- **Idle by itself.** The virtual display never gets input, so Discord on the VM goes Idle 10 minutes after it starts (measured: 10 min 9 s after connecting). Notification sounds must be turned off in the VM's Discord settings: with sounds on, every notification reset the display's idle timer and kept the VM Online.
-- **No message text on disk.** The forwarder keeps unsent alerts in memory only, retries for up to 10 minutes if ntfy is unreachable, and logs only "forwarded" or "skipped (reason)".
-- **Keeps itself running.** Discord, the bot and the forwarder start at boot without a desktop login. The Discord login survives reboots, and the `.deb` and the app update themselves without user action. A watchdog covers two failure modes seen in testing: a renderer crash that leaves a blank window, and an occasional hang on the splash screen.
-- **Small footprint.** 1 vCPU and 2 GB RAM (Discord peaks at about 1.5 GB while starting, then settles at about 450–700 MB), a 1 GB swap file, a 16 GB disk, and the journal capped at 100 MB.
+## Usage
 
-## Limitations
+| Task | Command |
+|---|---|
+| Health summary | `sudo /opt/discord-notify/bin/discord-status` |
+| Alerts sent and skipped | `journalctl -u discord-forwarder -f` |
+| The user's device status | `journalctl -u discord-presence -f` |
+| Less alert text | `CONTENT=sender` or `CONTENT=generic` in `discord-notify.conf`, then `systemctl restart discord-forwarder` |
+| Forward everything | `PRESENCE_RULE=off` in the same file, then restart the forwarder |
+
+More in [Setup: day-to-day operation](setup.md#12-day-to-day-operation) and [troubleshooting](setup.md#13-troubleshooting).
+
+## Security considerations
+
+- **Account risk.** Discord [forbids automating user accounts](https://support.discord.com/hc/en-us/articles/115002192352-Automated-User-Accounts-Self-Bots). This setup runs the official client unmodified and uses a separate bot for presence, but running a logged-in client around the clock is the user's own risk.
+- **Public ntfy endpoint.** ntfy listens on loopback only and is reachable from the internet only through the tunnel. Anonymous access is denied. The phone has a read-only account for one topic, and the forwarder a write-only token.
+- **Cloudflare can read the alert text in transit**, because it terminates TLS for the tunnel. Use `CONTENT=sender` or `CONTENT=generic` if that matters.
+- **Secrets** (the ntfy token and the bot token) are in root-only files (mode `600`) and reach the services only through systemd `LoadCredential=`. Setup reads them without echo and passes the ntfy token to curl on stdin, so it never appears on screen or in the process list.
+- **Local access to the display.** Xvfb has no TCP listener and a random X cookie readable only by `discord`. x11vnc runs only on demand, on `127.0.0.1`, with a password, and is reached through an SSH tunnel.
+- **Updates.** The updater downloads the `.deb` only from Discord's official link over HTTPS and checks the package fields before installing. The package isn't signed, so that is a sanity check, not a signature verification. Debian security updates come from unattended-upgrades.
+- **The bot** is private (Public Bot off), has no permissions, and is in a server with only the user.
+
+## Known limitations
 
 - **Every Discord notification is treated as a DM.** Server mentions and group DMs are forwarded too, if the account's Discord notification settings let them notify. Telling them apart is planned: a server notification's title has the form `green (#channel, category)`, while a DM's title is just the sender's name.
 - **Alerts in the first ~10 minutes after a Discord start are skipped**, except calls (see the presence rule). That includes reboots, Discord updates and watchdog restarts.
@@ -95,11 +104,6 @@ Everything custom lives in `/opt/discord-notify`: scripts, configuration, the Di
 - **"Online" doesn't prove the user is looking at that device.** Mobile can also stay online briefly after leaving the Discord app.
 - **Cloudflare can read the alert text in transit**, because it terminates TLS for the tunnel. Set `CONTENT=sender` or `CONTENT=generic` in the forwarder's configuration to send less.
 - **Account risk.** Discord forbids automating user accounts. This setup runs the official client unmodified and uses a separate bot for presence, but running a logged-in client around the clock is the user's own risk.
-
-## Related pages
-
-- [Setup](setup.md): every command to build it, verify it, run it day to day and remove it
-- [Components](components.md): every script, unit and configuration file
 
 ## Sources
 

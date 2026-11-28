@@ -1,0 +1,22 @@
+# Discord notification proxy: ntfy configuration example.
+# Install as /opt/discord-notify/ntfy/server.yml (root:_ntfy, 640).
+# ntfy server config for the Discord DM proxy.
+# Loaded through the systemd drop-in /etc/systemd/system/ntfy.service.d/override.conf.
+
+# Loopback only: cloudflared and the forwarder on this VM are the only clients.
+listen-http: "127.0.0.1:2586"
+
+# Set to the Cloudflare Tunnel URL once the tunnel exists, e.g. https://ntfy.example.com
+base-url: "https://<ntfy-hostname>"
+
+behind-proxy: true
+
+auth-file: "/opt/discord-notify/ntfy/user.db"
+auth-default-access: "deny-all"
+
+cache-file: "/opt/discord-notify/ntfy/cache.db"
+cache-duration: "12h"
+
+# No attachment-cache-dir: attachments are disabled.
+
+web-root: "disable"

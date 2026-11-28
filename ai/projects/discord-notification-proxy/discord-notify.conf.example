@@ -1,0 +1,15 @@
+# Discord notification proxy: forwarder configuration example.
+# Install as /opt/discord-notify/etc/discord-notify.conf (root:discord, 640).
+# The ntfy token is not in this file: it goes in /opt/discord-notify/etc/ntfy-credentials
+# (root:root, 600) as NTFY_TOKEN=<forwarder token>.
+# Discord DM forwarder settings. Restart discord-forwarder after editing.
+NTFY_URL=http://127.0.0.1:2586
+NTFY_TOPIC=discord-dm
+# full = title is the sender, text is the message; sender = "New Discord DM from <sender>"; generic = "New Discord DM"
+CONTENT=full
+# on = skip while another device is online (decision from discord-presence); off = forward everything
+PRESENCE_RULE=on
+# presence.json older than this many seconds counts as unknown, and the DM is sent
+PRESENCE_MAX_AGE=180
+# keep retrying a failed publish for this many seconds
+RETRY_FOR=600

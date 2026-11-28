@@ -1,0 +1,7 @@
+# Discord notification proxy: presence watcher configuration example.
+# Install as /opt/discord-notify/etc/presence.conf (root:discord, 640).
+# The bot token is not in this file: it goes in /opt/discord-notify/etc/bot-token
+# (root:root, 600) as DISCORD_BOT_TOKEN=<bot token>.
+# Presence watcher settings. Fill in both IDs (Discord Developer Mode -> Copy ID).
+WATCH_USER_ID=<your-user-id>
+GUILD_ID=<private-server-id>

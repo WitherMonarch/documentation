@@ -1,21 +1,13 @@
 # Setup: replicating the Discord notification proxy
 
-Tested with:
-
-- Proxmox VE, with Debian 13 (trixie) **generic** cloud image, kernel 6.12.118+deb13-amd64, amd64, 1 vCPU, 2 GB RAM, 16 GB disk
-- Debian packages: xvfb 21.1.16, x11vnc 0.9.17, dbus-daemon 1.16.2, ntfy 2.11.0, python3-discord 2.5.0, python3-dbus-next 0.2.3, xprintidle 0.3.0, needrestart 3.11, logrotate 3.22.0
-- Discord desktop 1.0.171 (official `.deb`) and cloudflared 2026.11.2
-- Phone: ntfy Android app from F-Droid on GrapheneOS
-- PC side: Linux Mint 22.3 with TigerVNC viewer, for the one-time Discord login
-
-**Status: partially tested.** Every command here was run on the tested VM, except the steps marked **Unverified**, but while the project was being built, not top to bottom in one pass. Steps done in web dashboards (Proxmox, Cloudflare, Discord Developer Portal) are described from what was used. Their menu names may have changed.
+**Status: partially tested.** Every command here was run on a Debian 13 VM, except the steps marked **Unverified**, but while the project was being built, not top to bottom in one pass. Steps done in web dashboards (Proxmox, Cloudflare, Discord Developer Portal) are described from what was used. Their menu names may have changed.
 
 Something similar should also work, for example another Debian-based distribution or a different reverse proxy instead of Cloudflare Tunnel. It hasn't been tested.
 
 ## Placeholders
 
 | Placeholder | Meaning |
-| --- | --- |
+|---|---|
 | `<vm-address>` | LAN address of the VM (DHCP is fine; nothing on the VM depends on it) |
 | `<vm-user>` | your SSH user on the VM, with sudo |
 | `<ntfy-hostname>` | public hostname of the ntfy tunnel, e.g. `ntfy.example.com` |
@@ -114,11 +106,11 @@ apt-get install -y --no-install-recommends ntfy
 install -d -o _ntfy -g _ntfy -m 750 /opt/discord-notify/ntfy
 ```
 
-Create `/opt/discord-notify/ntfy/server.yml` (root:_ntfy, 640) with the contents from [Components: ntfy](components.md#ntfy). Leave `base-url` for step 6.
+Create `/opt/discord-notify/ntfy/server.yml` (root:_ntfy, 640) with the contents of [`server.yml.example`](server.yml.example). Leave `base-url` for step 6.
 
 ```
 install -o root -g _ntfy -m 640 /dev/stdin /opt/discord-notify/ntfy/server.yml <<'EOF'
-(paste server.yml from components.md)
+(paste server.yml.example)
 EOF
 ```
 
@@ -240,26 +232,26 @@ EOF
 
 ## 9. Scripts, configuration and units
 
-Create every file listed below with the contents from [Components](components.md), using this pattern:
+Create every file listed below with the contents from its page, using this pattern:
 
 ```
 install -o <owner> -g <group> -m <mode> /dev/stdin <path> <<'EOF'
-(paste the file from components.md)
+(paste the file from its page)
 EOF
 ```
 
-| Path | Owner:group | Mode |
-| --- | --- | --- |
-| `/opt/discord-notify/bin/xvfb-start` | root:root | 755 |
-| `/opt/discord-notify/bin/wait-display` | root:root | 755 |
-| `/opt/discord-notify/bin/discord-forwarder` | root:root | 755 |
-| `/opt/discord-notify/bin/discord-presence` | root:root | 755 |
-| `/opt/discord-notify/bin/discord-watchdog` | root:root | 755 |
-| `/opt/discord-notify/bin/discord-deb-update` | root:root | 755 |
-| `/opt/discord-notify/bin/discord-status` | root:root | 755 |
-| `/opt/discord-notify/etc/discord-notify.conf` | root:discord | 640 |
-| `/opt/discord-notify/system/*.service`, `*.timer`, `*.conf` | root:root | 644 |
-| `/opt/discord-notify/system/install-units.sh` | root:root | 755 |
+| Path | Owner:group | Mode | Contents |
+|---|---|---|---|
+| `/opt/discord-notify/bin/xvfb-start` | root:root | 755 | [Display helpers](display-helpers.md) |
+| `/opt/discord-notify/bin/wait-display` | root:root | 755 | [Display helpers](display-helpers.md) |
+| `/opt/discord-notify/bin/discord-forwarder` | root:root | 755 | [Forwarder](discord-forwarder.md) |
+| `/opt/discord-notify/bin/discord-presence` | root:root | 755 | [Presence watcher](discord-presence.md) |
+| `/opt/discord-notify/bin/discord-watchdog` | root:root | 755 | [Watchdog](discord-watchdog.md) |
+| `/opt/discord-notify/bin/discord-deb-update` | root:root | 755 | [.deb updater](discord-deb-update.md) |
+| `/opt/discord-notify/bin/discord-status` | root:root | 755 | [Status script](discord-status.md) |
+| `/opt/discord-notify/etc/discord-notify.conf` | root:discord | 640 | [`discord-notify.conf.example`](discord-notify.conf.example) |
+| `/opt/discord-notify/system/*.service`, `*.timer`, `*.conf` | root:root | 644 | [systemd units and drop-ins](systemd-units.md) |
+| `/opt/discord-notify/system/install-units.sh` | root:root | 755 | [systemd units and drop-ins](systemd-units.md#install-unitssh) |
 
 In `discord-status`, replace `<ntfy-hostname>` with yours.
 
@@ -358,7 +350,7 @@ journalctl -u discord-forwarder -n 3 --no-pager    # "queued, send (...)" then "
 **Real DMs.** From a second Discord account:
 
 | Situation | Expected result |
-| --- | --- |
+|---|---|
 | Your PC and phone Discord closed, VM Idle | DM arrives: title = sender, text = message |
 | Discord open on your PC | DM is skipped (`skip (desktop online, VM idle so another desktop)`) |
 | A call, PC and phone Discord closed | "@sender is calling" |
@@ -376,7 +368,7 @@ The updater should finish before Discord starts, and Discord should be `READY` w
 ## 12. Day-to-day operation
 
 | Task | Command |
-| --- | --- |
+|---|---|
 | Health summary | `sudo /opt/discord-notify/bin/discord-status` |
 | Alerts sent and skipped | `journalctl -u discord-forwarder -f` (no message text is logged) |
 | Your device status | `journalctl -u discord-presence -f` |
@@ -392,7 +384,7 @@ The updater should finish before Discord starts, and Discord should be `READY` w
 ## 13. Troubleshooting
 
 | Symptom | Cause and fix |
-| --- | --- |
+|---|---|
 | "Your Discord installation is corrupt" | `libpulse0` missing: `apt-get install libpulse0 && systemctl restart discord` |
 | Stuck on the "Starting…" splash, nothing in the log after `[FAST CONNECT]` | A fresh Xvfb without `-noreset` (check `xvfb-start`). The watchdog restarts Discord after 90 s. |
 | Blank or white window, `render-process-gone` in the log | Renderer crash, seen right after some starts. The watchdog restarts Discord within seconds. |
