@@ -316,7 +316,7 @@ systemctl stop discord-vnc
 
 Expect:
 
-- every service `active` (`discord-vnc` `inactive`);
+- every service `active`, except `discord-vnc` (`inactive`, on demand), and "all required services active";
 - gateway `SESSION_ESTABLISHED`, logged in;
 - updater "up to date";
 - ntfy healthy locally and through the tunnel.

@@ -2,19 +2,37 @@
 
 Script for the [Discord notification proxy](README.md). Install it as `/opt/discord-notify/bin/discord-status` (root:root, mode `755`) and replace `<ntfy-hostname>` with your ntfy tunnel hostname. Run it with `sudo`, because it reads the system journal.
 
-It prints each service's state, the current Discord run's gateway state, last `READY`/`RESUMED`, login state, renderer crashes, restarts and memory (current and peak), the updater's last result and next run, ntfy health locally and through the tunnel, and RAM, disk and journal use.
+It prints each service's state (flagging any required service that isn't active; `discord-vnc` is on demand, so stopped is normal), the current Discord run's gateway state, last `READY`/`RESUMED`, login state, renderer crashes, restarts and memory (current and peak), the updater's last result and next run, ntfy health locally and through the tunnel, and RAM, disk and journal use. It exits 1 if a required service isn't active, so it can be used in scripts.
 
 ```bash
 #!/bin/bash
 # Prints a health summary of the Discord DM proxy. Run with sudo (reads the system journal).
+# Exits 1 if a required service is not active. discord-vnc is on demand: stopped is normal.
 O=/opt/discord-notify
 b() { printf '\n== %s\n' "$1"; }
 
 b Services
-for u in discord-xvfb discord-dbus discord discord-vnc ntfy cloudflared; do
-  printf '  %-14s %-9s since %s\n' "$u" "$(systemctl is-active $u)" \
-    "$(t=$(systemctl show -p StateChangeTimestamp --value $u); echo ${t:--})"
+problems=0
+for u in discord-xvfb discord-dbus discord discord-forwarder discord-presence discord-watchdog discord-vnc ntfy cloudflared; do
+  st=$(systemctl is-active "$u")
+  note=
+  if [ "$u" = discord-vnc ]; then
+    case "$st" in
+      inactive) note='(on demand, normal)' ;;
+      active)   note='(VNC running; stop it when done)' ;;
+      *)        note='<-- PROBLEM'; problems=$((problems + 1)) ;;
+    esac
+  elif [ "$st" != active ]; then
+    note='<-- PROBLEM'; problems=$((problems + 1))
+  fi
+  printf '  %-17s %-9s since %-28s %s\n' "$u" "$st" \
+    "$(t=$(systemctl show -p StateChangeTimestamp --value "$u"); echo "${t:--}")" "$note"
 done
+if [ "$problems" -eq 0 ]; then
+  echo "  all required services active"
+else
+  echo "  $problems service(s) not active"
+fi
 since=$(systemctl show -p ActiveEnterTimestamp --value discord)
 
 b "Discord connection (this run)"
@@ -44,4 +62,5 @@ b System
 free -h | awk 'NR<=2{print "  "$0}'
 df -h / | awk 'NR==2{print "  disk: "$3" used, "$4" free ("$5")"}'
 echo "  $(journalctl --disk-usage)"
+[ "$problems" -eq 0 ]
 ```

@@ -7,7 +7,7 @@
 listen-http: "127.0.0.1:2586"
 
 # Set to the Cloudflare Tunnel URL once the tunnel exists, e.g. https://ntfy.example.com
-base-url: "https://<ntfy-hostname>"
+# base-url: "https://<ntfy-hostname>"
 
 behind-proxy: true
 
