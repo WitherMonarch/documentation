@@ -1,5 +1,7 @@
 # Discord notification proxy for phones without Google services
 
+**Version: v1.1.** Upgrading from an earlier version: see [Upgrading an existing install](upgrade.md).
+
 ## Purpose
 
 On a phone without Google Play services, such as GrapheneOS without sandboxed Play services, the Discord Android app gets no push notifications. Discord delivers its mobile push notifications through Firebase Cloud Messaging, which needs Google Play services. The app can read and send messages while it's open, but DMs and calls arriving while it's in the background or closed go unnoticed.

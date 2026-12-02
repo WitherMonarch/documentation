@@ -1,8 +1,8 @@
 # Upgrading an existing install
 
-How to bring an existing [Discord notification proxy](README.md) up to date. Each section starts from the previous published version.
+How to bring an existing [Discord notification proxy](README.md) up to date. Each section upgrades from one version to the next; apply them in order. The current version is in the [README](README.md).
 
-## To the December 2026 version: tap to open Discord, alerts removed when you come online
+## From v1.0 to v1.1: tap to open Discord, alerts removed when you come online
 
 **Status: partially tested.** These steps were done on the original VM (Debian 13, ntfy 2.11.0 from Debian upgraded to 2.38.3), but run as scripts rather than by pasting these exact commands. The key fingerprint was checked on another machine. The rollback is unverified.
 
