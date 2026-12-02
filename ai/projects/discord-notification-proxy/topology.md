@@ -7,7 +7,7 @@ How the [Discord notification proxy](README.md) is laid out on the VM, and how a
 ```text
 /opt/discord-notify/
 ├── bin/                     Scripts (root, 755)
-│   ├── discord-forwarder        Notification server, presence check, publish to ntfy
+│   ├── discord-forwarder        Notification server, presence check, publish to ntfy, remove alerts
 │   ├── discord-presence         Bot watcher, writes run/presence.json
 │   ├── discord-watchdog         Restarts Discord after a renderer crash or a stalled start
 │   ├── discord-deb-update       Installs a newer official .deb
@@ -58,7 +58,7 @@ flowchart LR
         APP -- "Notify(title, text)" --> BUS --> FWD
         BOT --> PJSON
         FWD -- "check presence" --> PJSON
-        FWD -- "publish (token)" --> NTFY
+        FWD -- "publish, delete (token)" --> NTFY
         NTFY --- CF
     end
 
@@ -66,7 +66,7 @@ flowchart LR
     GW -- "@red's client_status<br/>(mobile / desktop / web)" --> BOT
     CF -- "outbound tunnel" --> EDGE["Cloudflare edge<br/>HTTPS, public ntfy hostname"]
     EDGE -- "WebSocket subscription" --> PHONE["ntfy app on the phone<br/>(GrapheneOS)"]
-    PHONE -. "user opens Discord on the phone" .-> GW
+    PHONE -. "tap: opens Discord on the phone" .-> GW
 ```
 
 | Connection | Direction | Address |
@@ -105,4 +105,10 @@ sequenceDiagram
         Ntfy-->>Fwd: 200
         Ntfy->>Phone: WebSocket through Cloudflare Tunnel
     end
+    Note over Bot,Phone: later, @red opens Discord on the phone (tap or by hand)
+    GW-->>Bot: @red is online on mobile
+    Bot->>Bot: write presence.json (skip)
+    Fwd->>Fwd: read presence.json: user came online
+    Fwd->>Ntfy: read cached alerts, DELETE each open one
+    Ntfy->>Phone: message_delete (alert removed)
 ```

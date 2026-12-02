@@ -196,10 +196,12 @@ Restart=on-failure
 
 ### `ntfy-override.conf`
 
-Installed as `/etc/systemd/system/ntfy.service.d/override.conf`. Points the Debian package's unit at the configuration in `/opt`.
+Installed as `/etc/systemd/system/ntfy.service.d/override.conf`. Points the ntfy package's unit at the configuration in `/opt`, and runs ntfy as `_ntfy`, which owns `/opt/discord-notify/ntfy`. The upstream package's unit would otherwise run it as `ntfy`.
 
 ```ini
 [Service]
+User=_ntfy
+Group=_ntfy
 ExecStart=
 ExecStart=/usr/bin/ntfy serve --no-log-dates --config /opt/discord-notify/ntfy/server.yml
 ```

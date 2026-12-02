@@ -2,6 +2,8 @@
 
 **Status: partially tested.** Every command here was run on a Debian 13 VM, except the steps marked **Unverified**, but while the project was being built, not top to bottom in one pass. Steps done in web dashboards (Proxmox, Cloudflare, Discord Developer Portal) are described from what was used. Their menu names may have changed.
 
+Already running an earlier version of this setup? See [Upgrading an existing install](upgrade.md).
+
 Something similar should also work, for example another Debian-based distribution or a different reverse proxy instead of Cloudflare Tunnel. It hasn't been tested.
 
 ## Placeholders
@@ -100,13 +102,33 @@ apt-get install -y --no-install-recommends "/opt/discord-notify/debs/discord-$V.
 
 ## 5. ntfy
 
-Mask the service **before** installing the package, so it never starts with the open default configuration:
+Debian 13's own `ntfy` package is 2.11, too old for removing alerts from the phone (that needs 2.16.0 or newer). Install ntfy from its official apt repository instead.
+
+**Partially tested.** The repository, key and package were set up on the tested VM as an [upgrade](upgrade.md) from the Debian package, not as a fresh install. The `_ntfy` user below is the one the Debian package created there.
+
+Check the repository key before trusting it. Its fingerprint must be `55BA 774A 6F5E E674 31E4 B6B7 CFDB 962D 4F1E C4AF`, as published in the [ntfy install docs](https://docs.ntfy.sh/install/). The Debian cloud image has no `gpg`, so check the file on a machine that has it, or install `gpg` first.
+
+```
+install -d -m 755 /etc/apt/keyrings
+curl -fsSL -o /etc/apt/keyrings/ntfy.gpg https://archive.ntfy.sh/apt/keyring.gpg
+gpg --show-keys --with-fingerprint /etc/apt/keyrings/ntfy.gpg     # 55BA 774A 6F5E E674 31E4  B6B7 CFDB 962D 4F1E C4AF
+echo 'deb [arch=amd64 signed-by=/etc/apt/keyrings/ntfy.gpg] https://archive.ntfy.sh/apt stable main' > /etc/apt/sources.list.d/ntfy.list
+apt-get update
+apt-cache policy ntfy     # candidate from archive.ntfy.sh, 2.16.0 or newer
+```
+
+`unattended-upgrades` only installs updates from Debian's own origins, so ntfy from this repository is never upgraded automatically. Upgrade it by hand (`apt-get install ntfy`) when you want a new version.
+
+Mask the service **before** installing the package, so it never starts with the open default configuration. ntfy runs as `_ntfy` (set in the drop-in below), so create that user:
 
 ```
 systemctl mask ntfy.service
 apt-get install -y --no-install-recommends ntfy
+id _ntfy || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --user-group _ntfy
 install -d -o _ntfy -g _ntfy -m 750 /opt/discord-notify/ntfy
 ```
+
+The package also creates an `ntfy` user, which stays unused.
 
 Create `/opt/discord-notify/ntfy/server.yml` (root:_ntfy, 640) with the contents of [`server.yml.example`](server.yml.example). Leave `base-url` for step 6.
 
@@ -116,11 +138,13 @@ install -o root -g _ntfy -m 640 /dev/stdin /opt/discord-notify/ntfy/server.yml <
 EOF
 ```
 
-Point the packaged unit at that file and start it:
+Point the packaged unit at that file, run it as `_ntfy`, and start it:
 
 ```
 cat > /opt/discord-notify/system/ntfy-override.conf <<'EOF'
 [Service]
+User=_ntfy
+Group=_ntfy
 ExecStart=
 ExecStart=/usr/bin/ntfy serve --no-log-dates --config /opt/discord-notify/ntfy/server.yml
 EOF
@@ -130,7 +154,8 @@ systemctl unmask ntfy.service
 systemctl daemon-reload
 systemctl enable --now ntfy.service
 
-curl -s http://127.0.0.1:2586/v1/health                                    # {"healthy":true}
+systemctl show ntfy -p User                                                 # User=_ntfy
+curl -s http://127.0.0.1:2586/v1/health                                    # {"healthy":true,...}
 curl -s -o /dev/null -w '%{http_code}\n' -d test http://127.0.0.1:2586/probe  # 403: anonymous access is denied
 ```
 
@@ -141,9 +166,10 @@ C=/opt/discord-notify/ntfy/server.yml
 ntfy user   --config $C add phone
 ntfy access --config $C phone discord-dm read-only
 
-# forwarder: random password that is never stored; only its token is used
+# forwarder: random password that is never stored; only its token is used.
+# read-write: it publishes alerts, and reads the cache to remove them when you come online
 NTFY_PASSWORD="$(head -c 32 /dev/urandom | base64 | tr -dc A-Za-z0-9 | head -c 32)" ntfy user --config $C add forwarder
-ntfy access --config $C forwarder discord-dm write-only
+ntfy access --config $C forwarder discord-dm read-write
 
 # token straight into a root-only file, never shown on screen
 TOK=$(ntfy token --config $C add forwarder 2>&1 | grep -o 'tk_[A-Za-z0-9]*' | head -1)
@@ -158,6 +184,7 @@ Test publishing with the token. The header is passed on stdin, so the token neve
 hdr() { . /opt/discord-notify/etc/ntfy-credentials; printf 'Authorization: Bearer %s\n' "$NTFY_TOKEN"; }
 hdr | curl -s -o /dev/null -w '%{http_code}\n' -H @- -H 'Title: Test' -d 'setup test' http://127.0.0.1:2586/discord-dm   # 200
 hdr | curl -s -o /dev/null -w '%{http_code}\n' -H @- -d x http://127.0.0.1:2586/other-topic                               # 403
+hdr | curl -s -o /dev/null -w '%{http_code}\n' -H @- 'http://127.0.0.1:2586/discord-dm/json?poll=1'                        # 200 (read access)
 ```
 
 ## 6. Cloudflare Tunnel
@@ -192,7 +219,7 @@ Cloudflare terminates TLS, so it can read alert text in transit. If that matters
 
 ## 7. Phone
 
-Tested on GrapheneOS with ntfy from F-Droid:
+Tested on GrapheneOS with ntfy from F-Droid. Removing alerts from the phone needs the ntfy app **1.22.2 or newer** (Settings → About).
 
 1. Install **F-Droid** from `https://f-droid.org` (only from the official site), then install **ntfy** from F-Droid.
 2. Allow notifications.
@@ -203,6 +230,7 @@ Tested on GrapheneOS with ntfy from F-Droid:
    - locked and unlocked;
    - on Wi-Fi and on LTE;
    - with the default battery setting. Set **Unrestricted** only if alerts go missing after long idle periods.
+7. **Tap to open Discord:** Android **Settings → Apps → (your Discord app) → Open by default**: turn on **Open supported links** and add `discord.com`. Without it, tapping an alert opens `https://discord.com/channels/@me` in the browser. This was needed for a Discord client signed differently from the official one; the official app may already claim these links.
 
 ## 8. Discord bot for presence
 
@@ -265,7 +293,7 @@ systemctl restart systemd-journald
 systemctl start discord-xvfb discord-dbus discord-forwarder discord-presence discord-deb-update.timer
 systemctl start discord discord-watchdog
 journalctl -u discord-presence -n 5 --no-pager    # "connected as bot ..." and a [ready] line
-journalctl -u discord-forwarder -n 3 --no-pager   # "forwarder ready: topic=discord-dm content=full presence_rule=on"
+journalctl -u discord-forwarder -n 3 --no-pager   # "forwarder ready: topic=discord-dm content=full presence_rule=on clear_on_online=delete"
 ```
 
 Discord now waits at its login screen.
@@ -356,6 +384,8 @@ journalctl -u discord-forwarder -n 3 --no-pager    # "queued, send (...)" then "
 | Your PC and phone Discord closed, VM Idle | DM arrives: title = sender, text = message |
 | Discord open on your PC | DM is skipped (`skip (desktop online, VM idle so another desktop)`) |
 | A call, PC and phone Discord closed | "@sender is calling" |
+| Tap an alert | Discord opens at the DM list |
+| Alerts on the phone, then open Discord on the phone | Within about 10 s of Discord showing you online, the alerts disappear; the forwarder logs `user online: deleted N of N open alert(s)` |
 
 **Reboot.**
 
@@ -377,6 +407,8 @@ The updater should finish before Discord starts, and Discord should be `READY` w
 | Restart Discord | `systemctl restart discord` (Online again for ~10 min, alerts skipped meanwhile) |
 | Change alert content | edit `CONTENT=full\|sender\|generic` in `/opt/discord-notify/etc/discord-notify.conf`, then `systemctl restart discord-forwarder` |
 | Forward everything (no presence check) | `PRESENCE_RULE=off` in the same file, then restart the forwarder |
+| What happens to alerts when you come online | `CLEAR_ON_ONLINE=delete` (default: gone from the phone and the ntfy app), `clear` (gone from the shade, kept in the app as read) or `off` in the same file, then restart the forwarder |
+| How long ntfy keeps alerts | `cache-duration` in `/opt/discord-notify/ntfy/server.yml`: `12h`, `24h` (default) or `48h`, then `systemctl restart ntfy`. Longer gives an offline phone more time to catch up and lets older alerts be removed, but keeps alert text on the VM's disk longer |
 | Look at the screen | step 10 with `vncviewer -ViewOnly 127.0.0.1::5900` |
 | Screenshot without VNC | `sudo -u discord env DISPLAY=:99 XAUTHORITY=/opt/discord-notify/run/Xauthority xwd -root -silent > /tmp/screen.xwd` |
 | Idle time of the VM's display | `sudo -u discord env DISPLAY=:99 XAUTHORITY=/opt/discord-notify/run/Xauthority xprintidle` (ms) |
@@ -395,12 +427,20 @@ The updater should finish before Discord starts, and Discord should be `READY` w
 | `discord-presence` reports everything `offline` | Presence Intent or Server Members Intent is off, or the IDs in `presence.conf` are wrong. |
 | Nothing reaches the phone, `forwarder` log says "forwarded" | Check the phone's subscription server URL and `phone` login. Run the `hdr \| curl` test in step 5. |
 | `publish failed (...), retrying` | ntfy down: `systemctl status ntfy`. The forwarder keeps retrying for 10 minutes. |
+| Tapping an alert opens the browser | Phone: **Open by default** → add `discord.com` for the Discord app (step 7). |
+| Tapping an alert says "No activity found to handle" | The click link uses `discord://`. Use the `https://discord.com/channels/@me` form in the forwarder. |
+| Tapping an alert opens ntfy instead | The forwarder wasn't restarted after an update: `grep -n CLICK_URL /opt/discord-notify/bin/discord-forwarder`, then `systemctl restart discord-forwarder`. |
+| Alerts stay on the phone after opening Discord | Check the forwarder log for `user online: …`. No line: presence didn't see you online (Invisible, or `CLEAR_ON_ONLINE=off`). `poll HTTP 403`: the `forwarder` account needs read-write on the topic. Alerts gone from ntfy but not the phone: the ntfy app is older than 1.22.2, or ntfy is older than 2.16.0. |
+| `rate-limited by ntfy (HTTP 429), continuing later` | Many alerts at once (often the first start). The forwarder continues every minute while you're online. |
 | SSH warns that the host key changed after a Proxmox change | cloud-init regenerated keys after a VM rename. Verify the fingerprint on the VM console (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), then update `known_hosts`. |
 | Discord's sign-up captcha loops (for a test account) | Browser privacy settings or extensions, a VPN, or a flagged IP. Try a normal window, another network, or the app. |
 
 ## Sources
 
 - [ntfy documentation](https://docs.ntfy.sh/)
+- [ntfy: updating and deleting notifications](https://docs.ntfy.sh/publish/#updating-deleting-notifications)
+- [ntfy: installation (official apt repository)](https://docs.ntfy.sh/install/)
+- [ntfy: polling and cached messages](https://docs.ntfy.sh/subscribe/api/#poll-for-messages)
 - [Cloudflare Tunnel documentation](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
 - [Discord developer docs: Client Status object](https://docs.discord.com/developers/events/gateway-events#client-status-object)
 - [discord.py documentation](https://discordpy.readthedocs.io/)

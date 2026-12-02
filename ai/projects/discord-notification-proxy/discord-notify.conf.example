@@ -13,3 +13,6 @@ PRESENCE_RULE=on
 PRESENCE_MAX_AGE=180
 # keep retrying a failed publish for this many seconds
 RETRY_FOR=600
+# when another device of the user comes online: delete = remove the alerts from the phone (shade and ntfy app),
+# clear = dismiss them from the shade and mark them read in the app, off = leave them
+CLEAR_ON_ONLINE=delete

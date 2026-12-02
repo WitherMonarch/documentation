@@ -15,7 +15,9 @@ auth-file: "/opt/discord-notify/ntfy/user.db"
 auth-default-access: "deny-all"
 
 cache-file: "/opt/discord-notify/ntfy/cache.db"
-cache-duration: "12h"
+# How long ntfy keeps alerts: 12h, 24h or 48h. Phones offline longer miss older alerts,
+# and the forwarder can only delete or clear alerts still in the cache.
+cache-duration: "24h"
 
 # No attachment-cache-dir: attachments are disabled.
 

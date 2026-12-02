@@ -9,9 +9,25 @@ What it does:
 | Receive | Owns `org.freedesktop.Notifications` on the private session bus, so every `Notify` call from Discord reaches it |
 | Decide | Reads `run/presence.json` from [`discord-presence`](discord-presence.md). Missing data, or data older than `PRESENCE_MAX_AGE`, means send (fail open) |
 | Calls | A body matching `<name> started a call.` becomes **"@<name> is calling"**, and is sent even when the only online desktop may be the VM itself |
-| Publish | JSON to ntfy over loopback: title = sender, text = message, or less per `CONTENT` |
+| Publish | JSON to ntfy over loopback: title = sender, text = message, or less per `CONTENT`. Every alert carries the click link `https://discord.com/channels/@me`, so tapping it opens Discord at the DM list |
+| Clean up | When the user comes online on another device, deletes (or clears) the alerts still on the phone, per `CLEAR_ON_ONLINE` |
 | Retry | In-memory queue (at most 50), backoff 5 s to 60 s, gives up after `RETRY_FOR` seconds |
-| Log | Only `queued` / `skipped` / `forwarded` / retry lines with the reason, never message text |
+| Log | Only `queued` / `skipped` / `forwarded` / retry lines with the reason, and a count of deleted alerts, never message text |
+
+## Tap to open Discord
+
+The click link opens Discord's DM list, not a specific chat: Discord's desktop notification doesn't say which conversation it came from. On the phone, Discord must be allowed to open `discord.com` links, or the tap opens the browser (see [Setup: Phone](setup.md#7-phone)). Links with the `discord://` scheme didn't work with the tested Android client ("No activity found to handle").
+
+## Removing alerts when the user comes online
+
+Android doesn't let one app dismiss another app's notifications, so the forwarder does it through ntfy. It needs ntfy server **2.16.0 or newer** and the ntfy Android app **1.22.2 or newer**, which added updating and deleting notifications.
+
+- Every 5 s it reads `presence.json`. When the user goes from not online to online (mobile, web or another desktop, but not "desktop online, may be the VM" after a Discord start), it reads the topic's cached messages (`GET /<topic>/json?poll=1&since=all`) and removes every alert not already removed.
+- `CLEAR_ON_ONLINE=delete` (default) sends `DELETE /<topic>/<id>`: the alert disappears from the notification shade and from the ntfy app's list. `clear` sends `PUT /<topic>/<id>/clear`: it disappears from the shade and stays in the app, marked as read. `off` leaves alerts alone.
+- It works whether the user opens Discord by tapping an alert or by hand, and with `PRESENCE_RULE=off` too.
+- Nothing is kept in memory, so a restart loses nothing. Only alerts still in ntfy's cache can be removed, so `cache-duration` in [`server.yml`](server.yml.example) is also how far back it reaches (12h, 24h or 48h; default 24h).
+- The forwarder's ntfy account needs **read-write** on the topic to read the cache.
+- ntfy rate-limits bursts of requests. If it answers HTTP 429, the forwarder stops and continues a minute later, as long as the user is still online. A few alerts at a time never get near the limit; a first start with a full cache can take a few minutes.
 
 ```python
 #!/usr/bin/python3
@@ -21,7 +37,9 @@ Owns org.freedesktop.Notifications on unix:path=/opt/discord-notify/run/bus. Eve
 from Discord becomes an ntfy message (title = sender, text = message, per CONTENT), unless the
 presence rule says another device of the user is online. Incoming calls become
 "@<name> is calling" and are sent even when the only "online" desktop may be the VM itself
-(its first ~10 minutes after a Discord start). Nothing is written to disk; the
+(its first ~10 minutes after a Discord start). When the user comes online on another device,
+it deletes (or clears) the alerts still on the phone, found in ntfy's message cache
+(CLEAR_ON_ONLINE). Nothing is written to disk; the
 journal gets only "forwarded" / "skipped (reason)" / retry lines, never message text.
 """
 import asyncio, json, os, re, time
@@ -54,6 +72,8 @@ CONTENT = C.get("CONTENT", "full")              # full | sender | generic
 PRESENCE_RULE = C.get("PRESENCE_RULE", "on") == "on"
 PRESENCE_MAX_AGE = int(C.get("PRESENCE_MAX_AGE", "180"))
 RETRY_FOR = int(C.get("RETRY_FOR", "600"))
+CLEAR_ON_ONLINE = C.get("CLEAR_ON_ONLINE", "delete")  # delete | clear | off
+CLICK_URL = "https://discord.com/channels/@me"
 TOKEN = kv(CRED)["NTFY_TOKEN"]
 
 queue: asyncio.Queue = asyncio.Queue(maxsize=50)
@@ -72,6 +92,21 @@ def presence_decision():
     if time.time() - st.get("updated", 0) > PRESENCE_MAX_AGE:
         return "send (presence data stale)"
     return st.get("decision", "send (no decision)")
+
+
+def user_online():
+    """True when presence says another device of the user is online (not the VM after a start).
+
+    Independent of PRESENCE_RULE, so clearing also works when every alert is forwarded."""
+    try:
+        with open(PRESENCE) as f:
+            st = json.load(f)
+    except Exception:
+        return False
+    if time.time() - st.get("updated", 0) > PRESENCE_MAX_AGE:
+        return False
+    d = st.get("decision", "")
+    return d.startswith("skip") and not d.startswith("skip (desktop online, may be the VM")
 
 
 def build(summary, body):
@@ -140,7 +175,7 @@ async def sender():
             delay = 5
             while True:
                 try:
-                    payload = {"topic": TOPIC, "title": title, "message": text, "tags": ["speech_balloon"]}
+                    payload = {"topic": TOPIC, "title": title, "message": text, "tags": ["speech_balloon"], "click": CLICK_URL}
                     async with http.post(NTFY_URL, json=payload, headers=headers) as r:
                         if r.status == 200:
                             print(f"notification {nid}: forwarded", flush=True)
@@ -156,14 +191,78 @@ async def sender():
                 delay = min(delay * 2, 60)
 
 
+async def open_alerts(http, headers):
+    """Sequence IDs of cached alerts on the topic not yet deleted (or cleared, in clear mode)."""
+    async with http.get(f"{NTFY_URL}/{TOPIC}/json", params={"poll": "1", "since": "all"}, headers=headers) as r:
+        if r.status != 200:
+            raise RuntimeError(f"poll HTTP {r.status}")
+        if r.headers.get("X-Messages-Truncated") == "1":
+            print("cache poll truncated by ntfy, older alerts not seen", flush=True)
+        text = await r.text()
+    pending = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        ev = json.loads(line)
+        sid = ev.get("sequence_id") or ev.get("id")
+        kind = ev.get("event")
+        if kind == "message":
+            pending[sid] = True
+        elif kind == "message_delete" or (kind == "message_clear" and CLEAR_ON_ONLINE == "clear"):
+            pending.pop(sid, None)
+    return list(pending)
+
+
+async def clearer():
+    """On each change from 'user not online' to 'user online', delete or clear the open alerts."""
+    if CLEAR_ON_ONLINE not in ("delete", "clear"):
+        return
+    done = {"delete": "deleted", "clear": "cleared"}[CLEAR_ON_ONLINE]
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    was_online, retry_at = False, 0.0
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as http:
+        while True:
+            if not user_online():
+                was_online = False
+            elif not was_online and time.time() >= retry_at:
+                try:
+                    ids = await open_alerts(http, headers)
+                    ok = 0
+                    for sid in ids:
+                        if CLEAR_ON_ONLINE == "delete":
+                            req = http.delete(f"{NTFY_URL}/{TOPIC}/{sid}", headers=headers)
+                        else:
+                            req = http.put(f"{NTFY_URL}/{TOPIC}/{sid}/clear", headers=headers)
+                        async with req as r:
+                            if r.status == 200:
+                                ok += 1
+                            elif r.status == 429:
+                                print(f"{CLEAR_ON_ONLINE}: rate-limited by ntfy (HTTP 429), continuing later", flush=True)
+                                break
+                            else:
+                                print(f"{CLEAR_ON_ONLINE} {sid}: HTTP {r.status}", flush=True)
+                    print(f"user online: {done} {ok} of {len(ids)} open alert(s)", flush=True)
+                    if ok == len(ids):
+                        was_online = True
+                    else:
+                        retry_at = time.time() + 60
+                except Exception as e:
+                    print(f"user online: {CLEAR_ON_ONLINE} failed ({type(e).__name__}: {e}), retrying in 60s", flush=True)
+                    retry_at = time.time() + 60
+            await asyncio.sleep(5)
+
+
 async def main():
     bus = await MessageBus(bus_address=BUS).connect()
     bus.export("/org/freedesktop/Notifications", Notifications())
     reply = await bus.request_name("org.freedesktop.Notifications")
     if reply != RequestNameReply.PRIMARY_OWNER:
         raise SystemExit(f"could not own org.freedesktop.Notifications: {reply}")
-    print(f"forwarder ready: topic={TOPIC} content={CONTENT} presence_rule={'on' if PRESENCE_RULE else 'off'}", flush=True)
-    asyncio.get_running_loop().create_task(sender())
+    print(f"forwarder ready: topic={TOPIC} content={CONTENT} presence_rule={'on' if PRESENCE_RULE else 'off'} "
+          f"clear_on_online={CLEAR_ON_ONLINE}", flush=True)
+    loop = asyncio.get_running_loop()
+    loop.create_task(sender())
+    loop.create_task(clearer())
     await bus.wait_for_disconnect()
 
 
