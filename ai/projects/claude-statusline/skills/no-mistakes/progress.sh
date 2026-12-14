@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Status-line helper: prints the /no-mistakes segment.
+# Level 0: grey "Making mistakes". Levels 1-4 (larp/level.sh) grow in intensity, in the level's
+# colours from larp/gradient.sh (4, the secret max, = rainbow):
+#   1 "Make no mistakes"      typos caught (x1)
+#   2 "Make NO mistakes!"     mistakes prevented (x10)
+#   3 "MAKE NO MISTAKES!"     disasters averted (x100)
+#   4 "MAKE NO MISTAKES!!!"   catastrophes averted (x1000)
+# The session's fake count grows while a prompt runs (bold, upper case) and holds still between
+# prompts (regular weight, lower case, same colours).
+input="$(cat)"
+dir="$(dirname "$(readlink -f "$0")")"
+source "$HOME/.claude/skills/larp/level.sh"
+source "$HOME/.claude/skills/larp/gradient.sh"
+lvl=$(level_read "${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles/no-mistakes")
+if (( lvl == 0 )); then
+  printf '\e[90m⬤ Making mistakes\e[0m\n'
+  exit 0
+fi
+titles=("" "Make no mistakes" "Make NO mistakes!" "MAKE NO MISTAKES!" "MAKE NO MISTAKES!!!")
+units=("" "typos caught" "mistakes prevented" "disasters averted" "catastrophes averted")
+mults=(0 1 10 100 1000)
+title="${titles[lvl]}" unit="${units[lvl]}"
+# Wave positions: dot 0, title from 2, separator and count right after, so the pieces line up.
+dot=$(paint "⬤" 1 "$lvl" "" 0)
+k=$(( 3 + ${#title} ))
+sid="$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)"
+state="${XDG_CACHE_HOME:-$HOME/.cache}/no-mistakes/$sid"
+start=0 done=0 base=0
+[[ "$sid" =~ ^[A-Za-z0-9_-]+$ && -r "$state" ]] && read -r start done base < "$state"
+[[ $start =~ ^[0-9]+$ ]] || start=0
+[[ $done =~ ^[0-9]+$ ]] || done=0
+[[ $base =~ ^[0-9]+$ ]] || base=0
+title=$(paint "$title" 1 "$lvl" 1 2)
+if (( start == 0 )); then
+  printf '%s %s %s\n' "$dot" "$title" "$(paint "· armed" 1 "$lvl" "" "$k")"
+  exit 0
+fi
+running=0; end=$done
+(( done == 0 )) && { running=1; end=$(date +%s); }
+total=$(( base + $("$dir/count.sh" "$start" "$end" "${mults[lvl]}") ))
+fmt=$(printf '%s' "$total" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta')
+if (( running )); then
+  tail=$(paint "· $fmt ${unit^^}" 1 "$lvl" 1 "$k")
+else
+  tail=$(paint "· $fmt $unit" 1 "$lvl" "" "$k")
+fi
+printf '%s %s %s\n' "$dot" "$title" "$tail"
