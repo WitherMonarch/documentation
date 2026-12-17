@@ -2,7 +2,7 @@
 # Status-line helper: prints the /swarm multiplier bar.
 # Levels (larp/level.sh): 0 = 1x grey, 1 = 5x, 2 = 10x, 3 = 15x, 4 (secret max) = 20x MAX rainbow;
 # colours from larp/gradient.sh (swarm's offset is 0).
-# Level 2 splits the colours: "SWARM IT" in greens, starting from the green where level 1 ends, then the
+# Level 2 splits the colours: "SWARM IT" in yellow-greens, following on from the green where level 1 ends, then the
 # bar and multiplier in the level's yellow -> amber palette.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles/swarm"
 source "$HOME/.claude/skills/larp/level.sh"
@@ -16,7 +16,7 @@ case "$lvl" in
   4) text="SWARM IT!!! ██████████  MAX" ;;
 esac
 if (( lvl == 2 )); then
-  printf '%s %s\n' "$(paint_pair "$text" "90 240 140|190 235 50" "" 0)" "$(paint "$bar" 0 2 "" $(( ${#text} + 1 )))"
+  printf '%s %s\n' "$(paint_pair "$text" "140 238 95|215 232 40" "" 0)" "$(paint "$bar" 0 2 "" $(( ${#text} + 1 )))"
 else
   paint "$text" 0 "$lvl" "$( (( lvl == 4 )) && echo 1)"; printf '\n'
 fi

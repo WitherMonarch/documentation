@@ -2,7 +2,7 @@
 #
 # Each toggle has an offset (swarm 0, no-mistakes 1, opsec 2, lock-in 3) into two colour sequences:
 #   LEVEL1: cool, blue -> blue-turquoise -> turquoise -> green
-#   LEVEL2: warm, yellow (after the green "SWARM IT" in swarm/progress.sh) -> orange -> red -> red-purple
+#   LEVEL2: warm, yellow (after the yellow-green "SWARM IT" in swarm/progress.sh) -> orange -> red -> red-purple
 #   LEVEL3: purple, violet -> purple -> magenta -> hot pink
 # Level 4 (the secret max) is the one shared rainbow; level 0 is grey. Everything moves left to right at the same speed.
 LEVEL1=(
