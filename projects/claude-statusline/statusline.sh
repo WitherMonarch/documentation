@@ -51,10 +51,10 @@ bar() {
 }
 
 # rainbow_seg LABEL PCT START [NUMBERS]: like "LABEL bar", with the label, filled cells, percentage and
-# numbers in the moving rainbow from larp/gradient.sh; empty cells stay grey. START is the wave position.
+# numbers in the bold moving rainbow from larp/gradient.sh; empty cells stay grey. START is the wave position.
 rainbow_seg() {
   local label=$1 v=$2 k=$3 numbers=$4 width=10 dim=100 p filled full empty
-  if [[ -z $v ]]; then paint "$label" 0 4 "" "$k"; printf ' '; bar ""; return; fi
+  if [[ -z $v ]]; then paint "$label" 0 4 "" "$k"; printf ' \e[90m%s\e[0m\e[1m  --\e[0m' "░░░░░░░░░░"; return; fi
   p=${v%.*}; (( p > 100 )) && p=100
   filled=$(( (p * width + 50) / 100 ))
   (( stale )) && dim=60
@@ -62,7 +62,7 @@ rainbow_seg() {
   paint "$label ${full// /█}" 0 4 "" "$k" "$dim"
   printf '\e[90m%s\e[0m' "${empty// /░}"
   paint "$(printf ' %3d%%' "$p")${numbers:+ $numbers}" 0 4 "" $(( k + ${#label} + 1 + width )) "$dim"
-  (( stale )) && printf '\e[90m~\e[0m'
+  (( stale )) && printf '\e[1;90m~\e[0m'
 }
 
 plain() { [[ -n $1 ]] && printf '%d%%' "${1%.*}" || printf -- '--'; }
@@ -94,7 +94,7 @@ else
   [[ ! -e $toggles/larp.off && -r $toggles/swarm && -r $larp/gradient.sh ]] && read -r level _ < "$toggles/swarm"
   if [[ $level == 4 ]]; then
     source "$larp/gradient.sh"
-    ctx_seg=$(stale=0; rainbow_seg ctx "$ctx" 0 "$ctx_tokens")
+    ctx_seg=$(stale=0; rainbow_seg CTX "$ctx" 0 "$ctx_tokens")
     five_seg=$(rainbow_seg 5h "$five" 34)
     week_seg=$(rainbow_seg 7d "$week" 57)
   else

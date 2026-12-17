@@ -19,7 +19,7 @@ esac
 if (( lvl == 2 )); then
   printf '%s %s\n' "$(paint_pair "$text" "140 238 95|215 232 40" "" 0)" "$(paint "$bar" 0 2 "" $(( ${#text} + 1 )))"
 elif (( lvl == 4 )); then
-  printf '%s\e[1;97m┃\e[0m%s\n' "$(paint "$text" 0 4 1)" "$(paint "$over" 0 4 1 $(( ${#text} + 1 )))"
+  printf '%s\e[1;97m┃\e[0m%s\n' "$(paint "$text" 0 4)" "$(paint "$over" 0 4 "" $(( ${#text} + 1 )))"
 else
   paint "$text" 0 "$lvl"; printf '\n'
 fi

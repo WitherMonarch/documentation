@@ -75,12 +75,13 @@ paint() {
 }
 
 # paint_pair TEXT PAIR [bold] [start] [dim%]
-# Like paint, with an explicit colour pair ("R G B|R G B" or with a middle stop; empty = rainbow).
+# Like paint, with an explicit colour pair ("R G B|R G B" or with a middle stop; empty = rainbow,
+# which is always bold).
 paint_pair() {
   local LC_ALL=C.UTF-8
   local s="$1" pair="$2" b="" k0=${4:-0} dim=${5:-100} out="" i n
   local -a rgb
-  [[ -n $3 ]] && b="1;"
+  [[ -n $3 || -z $pair ]] && b="1;"
   n=${#s}
   mapfile -t rgb < <(wave_rgb "$pair" "$k0" "$n" "$dim")
   for (( i = 0; i < n; i++ )); do out+=$'\e['"${b}38;2;${rgb[i]}m${s:i:1}"; done

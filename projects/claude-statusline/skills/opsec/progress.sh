@@ -27,6 +27,6 @@ if (( lvl == 2 )); then
   dots=$(paint_pair "●" "255 105 0|255 75 0|255 50 0" "" 0)" "$(paint_pair "●" "255 105 0|255 75 0|255 50 0" "" 2)" "$'\e[90m●\e[0m'
   label=$(paint_pair "OPSEC:" "255 75 0|255 35 10" "" 6)" "$(paint "HARDENED" 2 2 "" 13)
 else
-  label=$(paint "$text" 2 "$lvl" "$( (( lvl == 4 )) && echo 1)" 6)
+  label=$(paint "$text" 2 "$lvl" "" 6)
 fi
 printf '%s %s %s\n' "$icon" "$dots" "$label"
