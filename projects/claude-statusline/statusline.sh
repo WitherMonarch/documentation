@@ -50,6 +50,21 @@ bar() {
   (( stale )) && printf '\e[90m~\e[0m'
 }
 
+# rainbow_seg LABEL PCT START [NUMBERS]: like "LABEL bar", with the label, filled cells, percentage and
+# numbers in the moving rainbow from larp/gradient.sh; empty cells stay grey. START is the wave position.
+rainbow_seg() {
+  local label=$1 v=$2 k=$3 numbers=$4 width=10 dim=100 p filled full empty
+  if [[ -z $v ]]; then paint "$label" 0 4 "" "$k"; printf ' '; bar ""; return; fi
+  p=${v%.*}; (( p > 100 )) && p=100
+  filled=$(( (p * width + 50) / 100 ))
+  (( stale )) && dim=60
+  printf -v full '%*s' "$filled" ''; printf -v empty '%*s' "$(( width - filled ))" ''
+  paint "$label ${full// /█}" 0 4 "" "$k" "$dim"
+  printf '\e[90m%s\e[0m' "${empty// /░}"
+  paint "$(printf ' %3d%%' "$p")${numbers:+ $numbers}" 0 4 "" $(( k + ${#label} + 1 + width )) "$dim"
+  (( stale )) && printf '\e[90m~\e[0m'
+}
+
 plain() { [[ -n $1 ]] && printf '%d%%' "${1%.*}" || printf -- '--'; }
 
 five=$(pct five_hour)
@@ -73,11 +88,24 @@ if [[ $mode == --hook ]]; then
   fi
   jq -nc --arg m "$msg" '{systemMessage: $m}'
 else
-  ctx_bar=$(stale=0; bar "$ctx")
-  [[ -n $ctx_tokens ]] && ctx_bar+=$(printf ' \e[90m%s\e[0m' "$ctx_tokens")
+  toggles="${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles"
+  larp="$HOME/.claude/skills/larp"
+  level=0
+  [[ ! -e $toggles/larp.off && -r $toggles/swarm && -r $larp/gradient.sh ]] && read -r level _ < "$toggles/swarm"
+  if [[ $level == 4 ]]; then
+    source "$larp/gradient.sh"
+    ctx_seg=$(stale=0; rainbow_seg ctx "$ctx" 0 "$ctx_tokens")
+    five_seg=$(rainbow_seg 5h "$five" 34)
+    week_seg=$(rainbow_seg 7d "$week" 57)
+  else
+    ctx_seg="ctx $(stale=0; bar "$ctx")"
+    [[ -n $ctx_tokens ]] && ctx_seg+=$(printf ' \e[90m%s\e[0m' "$ctx_tokens")
+    five_seg="5h $(bar "$five")"
+    week_seg="7d $(bar "$week")"
+  fi
   # Optional /larp segments (swarm, no-mistakes, opsec, lock-in), skipped when /larp has hidden them.
   extras=""
-  if [[ ! -e "${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles/larp.off" ]]; then
+  if [[ ! -e $toggles/larp.off ]]; then
     for name in swarm no-mistakes opsec lock-in; do
       seg="$HOME/.claude/skills/$name/progress.sh"
       [[ -x $seg ]] || continue
@@ -85,5 +113,5 @@ else
       [[ -n $out ]] && extras+="  │  $out"
     done
   fi
-  printf 'ctx %s  │  5h %s  │  7d %s%s\n' "$ctx_bar" "$(bar "$five")" "$(bar "$week")" "$extras"
+  printf '%s  │  %s  │  %s%s\n' "$ctx_seg" "$five_seg" "$week_seg" "$extras"
 fi
