@@ -8,6 +8,8 @@
 #   4 "MAKE NO MISTAKES!!!"   catastrophes averted (x1000)
 # The session's fake count grows while a prompt runs (bold, upper case) and holds still between
 # prompts (regular weight, lower case, same colours).
+# Level 2 splits the colours: dot and title in amber -> orange -> red-orange, the count in the level's
+# palette, which ends in red.
 input="$(cat)"
 dir="$(dirname "$(readlink -f "$0")")"
 source "$HOME/.claude/skills/larp/level.sh"
@@ -22,7 +24,9 @@ units=("" "typos caught" "mistakes prevented" "disasters averted" "catastrophes 
 mults=(0 1 10 100 1000)
 title="${titles[lvl]}" unit="${units[lvl]}"
 # Wave positions: dot 0, title from 2, separator and count right after, so the pieces line up.
-dot=$(paint "⬤" 1 "$lvl" "" 0)
+left="$(pair_for 1 "$lvl")"
+(( lvl == 2 )) && left="255 185 0|255 125 0|255 75 0"
+dot=$(paint_pair "⬤" "$left" "" 0)
 k=$(( 3 + ${#title} ))
 sid="$(printf '%s' "$input" | jq -r '.session_id // empty' 2>/dev/null)"
 state="${XDG_CACHE_HOME:-$HOME/.cache}/no-mistakes/$sid"
@@ -31,7 +35,7 @@ start=0 done=0 base=0
 [[ $start =~ ^[0-9]+$ ]] || start=0
 [[ $done =~ ^[0-9]+$ ]] || done=0
 [[ $base =~ ^[0-9]+$ ]] || base=0
-title=$(paint "$title" 1 "$lvl" 1 2)
+title=$(paint_pair "$title" "$left" 1 2)
 if (( start == 0 )); then
   printf '%s %s %s\n' "$dot" "$title" "$(paint "· armed" 1 "$lvl" "" "$k")"
   exit 0
