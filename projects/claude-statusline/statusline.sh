@@ -97,21 +97,27 @@ else
     ctx_seg=$(stale=0; rainbow_seg CTX "$ctx" 0 "$ctx_tokens")
     five_seg=$(rainbow_seg 5h "$five" 34)
     week_seg=$(rainbow_seg 7d "$week" 57)
+    # These dividers take the colour three characters before the segment they lead into.
+    div_five=$(paint "│" 0 4 "" 31); div_week=$(paint "│" 0 4 "" 54)
   else
     ctx_seg="ctx $(stale=0; bar "$ctx")"
     [[ -n $ctx_tokens ]] && ctx_seg+=$(printf ' \e[90m%s\e[0m' "$ctx_tokens")
     five_seg="5h $(bar "$five")"
     week_seg="7d $(bar "$week")"
+    div_five="│" div_week="│"
   fi
   # Optional /larp segments (swarm, no-mistakes, opsec, lock-in), skipped when /larp has hidden them.
-  extras=""
+  extras="" div="│" n=0
   if [[ ! -e $toggles/larp.off ]]; then
     for name in swarm no-mistakes opsec lock-in; do
       seg="$HOME/.claude/skills/$name/progress.sh"
       [[ -x $seg ]] || continue
       out=$("$seg" <<<"$input" 2>/dev/null)
-      [[ -n $out ]] && extras+="  │  $out"
+      [[ -n $out ]] || continue
+      # A quarter of the rainbow between one divider and the next.
+      [[ $level == 4 ]] && div=$(paint "│" 0 4 "" $(( n++ * 5 - 3 )))
+      extras+="  $div  $out"
     done
   fi
-  printf '%s  │  %s  │  %s%s\n' "$ctx_seg" "$five_seg" "$week_seg" "$extras"
+  printf '%s  %s  %s  %s  %s%s\n' "$ctx_seg" "$div_five" "$five_seg" "$div_week" "$week_seg" "$extras"
 fi

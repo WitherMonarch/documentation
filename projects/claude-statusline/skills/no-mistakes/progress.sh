@@ -43,7 +43,18 @@ fi
 running=0; end=$done
 (( done == 0 )) && { running=1; end=$(date +%s); }
 total=$(( base + $("$dir/count.sh" "$start" "$end" "${mults[lvl]}") ))
-fmt=$(printf '%s' "$total" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta')
+# Up to 99,999 in full; above that shortened and cut, not rounded: 100k, 1.2m, 100m, 1.5b.
+if (( total < 100000 )); then
+  fmt=$(printf '%s' "$total" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta')
+elif (( total < 1000000 )); then
+  fmt="$(( total / 1000 ))k"
+else
+  size=1000000 letter=m
+  (( total >= 1000000000 )) && { size=1000000000; letter=b; }
+  fmt="$(( total / size ))" tenth=$(( total % size * 10 / size ))
+  (( fmt < 100 && tenth > 0 )) && fmt+=".$tenth"
+  fmt+=$letter
+fi
 if (( running )); then
   tail=$(paint "· $fmt $unit" 1 "$lvl" 1 "$k")
 else
