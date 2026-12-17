@@ -77,14 +77,14 @@ One command sets all four segments. The prompt is caught by a hook and never rea
 | `/larp 0` | All four at level 0 (grey, "off" texts) |
 | `/larp 1`, `2`, `3` | All four at that level |
 
-Levels: 0 grey, 1 cool blues and greens, 2 warm orange to red, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave. There may be a level above 3.
+Levels: 0 grey, 1 cool blues and greens, 2 warm yellow-orange to red, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave. There may be a level above 3.
 
 | Segment | Level 0 | Levels 1 to 3 |
 | --- | --- | --- |
 | swarm | `Swarm 1x` | 5x, 10x, 15x multiplier bar |
 | no-mistakes | `Making mistakes` | a fake count of typos caught, mistakes prevented or disasters averted, growing while Claude works on a prompt (bold) and holding between prompts |
 | opsec | 🔓 `OPSEC: VULNERABLE` | 🔒 GUARDED, 🔐 HARDENED, 🛡️ FORTIFIED |
-| lock-in | 🔥 `geeked out` | locking in…, LOCKED IN, DEEP FOCUS, with a timer per session |
+| lock-in | 🔥 `geeked out` | Locking in…, LOCKED IN, DEEP FOCUS, with a timer per session |
 
 While lock-in is on, Claude Code's spinner shows lock-in lines instead of the built-in verbs: "Locking in" at level 1, "Cooking" at level 2, "Deep focus" and "In the zone" at level 3. They are in `skills/lock-in/lines.txt`, one `<level> <text>` per line.
 

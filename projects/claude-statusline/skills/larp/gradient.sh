@@ -2,7 +2,7 @@
 #
 # Each toggle has an offset (swarm 0, no-mistakes 1, opsec 2, lock-in 3) into two colour sequences:
 #   LEVEL1: cool, blue -> blue-turquoise -> turquoise -> green
-#   LEVEL2: warm, amber-orange -> orange -> red-orange -> red
+#   LEVEL2: warm, yellow-orange -> orange -> red-orange -> red
 #   LEVEL3: purple, violet -> purple -> magenta -> hot pink
 # Level 4 (the secret max) is the one shared rainbow; level 0 is grey. Everything moves left to right at the same speed.
 LEVEL1=(
@@ -12,7 +12,7 @@ LEVEL1=(
   "0 205 95|90 240 140"
 )
 LEVEL2=(
-  "255 185 0|255 150 0"
+  "255 220 0|255 150 0|255 75 0"
   "255 120 0|255 85 0"
   "255 120 0|255 70 0|240 20 30"
   "245 20 60|255 0 105"

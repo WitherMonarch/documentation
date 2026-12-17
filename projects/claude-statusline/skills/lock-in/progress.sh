@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Status-line helper: prints the /lock-in segment. Level 0: grey "geeked out" with a text-style fire
 # (U+FE0E asks the terminal for the uncoloured glyph; terminals without one still draw the emoji).
-# The level (larp/level.sh) sets the stage: 1 🔥 locking in…, 2 🔥🔥 LOCKED IN, 3 🔥🔥🔥 DEEP FOCUS,
+# The level (larp/level.sh) sets the stage: 1 🔥 Locking in…, 2 🔥🔥 LOCKED IN, 3 🔥🔥🔥 DEEP FOCUS,
 # 4 (secret max) 🔥🔥🔥🔥 FLOW STATE, drawn in lock-in's colours from larp/gradient.sh (offset 3; max =
 # rainbow), then this session's timer.
 # The timer start is claude-toggles/lock-in.d/<session_id> (session_id from the status line JSON on
@@ -27,7 +27,7 @@ fi
 [[ $start =~ ^[0-9]+$ ]] || exit 0
 t=$(( $(date +%s) - start )); (( t < 0 )) && t=0
 case "$lvl" in
-  1) icon="🔥"     text="locking in…" ;;
+  1) icon="🔥"     text="Locking in…" ;;
   2) icon="🔥🔥"   text="LOCKED IN" ;;
   3) icon="🔥🔥🔥" text="DEEP FOCUS" ;;
   4) icon="🔥🔥🔥🔥" text="FLOW STATE" ;;
