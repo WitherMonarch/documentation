@@ -3,7 +3,7 @@
 A status line for [Claude Code](https://code.claude.com/docs/en/overview) that shows how much of the context window and the rate limits you have used, plus `/larp`: four purely cosmetic joke segments with animated colours.
 
 ```
-ctx ████░░░░░░  38% 383k/1M  │  5h ██░░░░░░░░  20%  │  7d ██░░░░░░░░  21%  │  SWARM IT ██████░░░  10x  │  ⬤ Make NO mistakes! · 1,240 MISTAKES PREVENTED  │  🔐 ● ● ● OPSEC: HARDENED  │  🔥🔥 LOCKED IN · 00:12:41
+ctx ████░░░░░░  38% 383k/1M  │  5h ██░░░░░░░░  20%  │  7d ██░░░░░░░░  21%  │  SWARM IT ██████░░░  10x  │  ⬤ Make NO mistakes! · 1,240 Mistakes prevented.  │  🔐 ● ● ● OPSEC: HARDENED  │  🔥🔥 LOCKED IN · 00:12:41
 ```
 
 ## What it shows
@@ -82,7 +82,7 @@ Levels: 0 grey, 1 cool blues and greens, 2 yellow-green through orange and red t
 | Segment | Level 0 | Levels 1 to 3 |
 | --- | --- | --- |
 | swarm | `Swarm 1x` | 5x, 10x, 15x multiplier bar |
-| no-mistakes | `Making mistakes` | a fake count of typos caught, mistakes prevented or disasters averted, growing while Claude works on a prompt (bold) and holding between prompts |
+| no-mistakes | `Making mistakes` | a fake count of typos corrected, mistakes prevented or catastrophes averted, growing while Claude works on a prompt (bold) and holding between prompts |
 | opsec | 🔓 `OPSEC: VULNERABLE` | 🔒 GUARDED, 🔐 HARDENED, 🛡️ FORTIFIED |
 | lock-in | 🔥 `geeked out` | Locking in…, LOCKED IN, DEEP FOCUS, with a timer per session |
 

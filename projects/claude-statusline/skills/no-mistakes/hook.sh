@@ -3,7 +3,7 @@
 # On every prompt, if the no-mistakes level (set with /larp) is 1-4, starts counting
 # "mistakes prevented" for that prompt.
 # The level is global and persists across sessions: claude-toggles/no-mistakes (larp/level.sh).
-# Intensity: level 1 counts typos (x1), 2 mistakes (x10), 3 disasters (x100), max catastrophes (x1000). The count is per session: state file "<start> <done> <total of earlier prompts>" (start 0 = nothing counted yet).
+# Intensity: level 1 counts typos (x1), 2 mistakes (x10), 3 catastrophes (x100), max lives saved (x1000). The count is per session: state file "<start> <done> <total of earlier prompts>" (start 0 = nothing counted yet).
 input="$(cat)"
 dir="$(dirname "$(readlink -f "$0")")"
 toggles="${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles"

@@ -2,12 +2,12 @@
 # Status-line helper: prints the /no-mistakes segment.
 # Level 0: grey "Making mistakes". Levels 1-4 (larp/level.sh) grow in intensity, in the level's
 # colours from larp/gradient.sh (4, the secret max, = rainbow):
-#   1 "Make no mistakes"      typos caught (x1)
-#   2 "Make NO mistakes!"     mistakes prevented (x10)
-#   3 "MAKE NO MISTAKES!"     disasters averted (x100)
-#   4 "MAKE NO MISTAKES!!!"   catastrophes averted (x1000)
-# The session's fake count grows while a prompt runs (bold, upper case) and holds still between
-# prompts (regular weight, lower case, same colours).
+#   1 "Make no mistakes"      Typos corrected. (x1)
+#   2 "Make NO mistakes!"     Mistakes prevented. (x10)
+#   3 "MAKE NO MISTAKES!"     Catastrophes averted! (x100)
+#   4 "MAKE NO MISTAKES!!!"   LIVES SAVED!!! (x1000)
+# The session's fake count grows while a prompt runs (bold) and holds still between prompts
+# (regular weight, same text and colours).
 # Level 2 splits the colours: dot and title in amber -> orange -> red-orange, the count in the level's
 # palette, which ends in red.
 input="$(cat)"
@@ -20,7 +20,7 @@ if (( lvl == 0 )); then
   exit 0
 fi
 titles=("" "Make no mistakes" "Make NO mistakes!" "MAKE NO MISTAKES!" "MAKE NO MISTAKES!!!")
-units=("" "typos caught" "mistakes prevented" "disasters averted" "catastrophes averted")
+units=("" "Typos corrected." "Mistakes prevented." "Catastrophes averted!" "LIVES SAVED!!!")
 mults=(0 1 10 100 1000)
 title="${titles[lvl]}" unit="${units[lvl]}"
 # Wave positions: dot 0, title from 2, separator and count right after, so the pieces line up.
@@ -45,7 +45,7 @@ running=0; end=$done
 total=$(( base + $("$dir/count.sh" "$start" "$end" "${mults[lvl]}") ))
 fmt=$(printf '%s' "$total" | sed ':a;s/\B[0-9]\{3\}\>/,&/;ta')
 if (( running )); then
-  tail=$(paint "· $fmt ${unit^^}" 1 "$lvl" 1 "$k")
+  tail=$(paint "· $fmt $unit" 1 "$lvl" 1 "$k")
 else
   tail=$(paint "· $fmt $unit" 1 "$lvl" "" "$k")
 fi
