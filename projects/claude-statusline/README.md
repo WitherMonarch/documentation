@@ -20,6 +20,7 @@ The `/larp` segments are jokes. They measure nothing and do not change how Claud
 
 - Linux with bash 4 or newer, GNU coreutils, GNU awk or mawk, GNU sed
 - `jq`
+- A Claude Code version that supports mods (hooks modules in plugins), for `skills/larp-rainbow/` only. The rest does not depend on it
 - A terminal with 24-bit colour and emoji support for the `/larp` segments
 
 macOS (BSD `date`, `sed` and bash 3.2) is not supported as is.
@@ -38,7 +39,13 @@ The script:
 1. Copies `statusline.sh` to `~/.claude/statusline.sh` and the `skills/` directories to `~/.claude/skills/` (`larp`, `larp-rainbow`, `swarm`, `no-mistakes`, `opsec`, `lock-in`). Any existing file it replaces with different content is backed up as `<file>.bak-<timestamp>`.
 2. Backs up `~/.claude/settings.json`, then sets `statusLine` and adds the hooks below. Hooks already present are not added twice, and your other settings and hooks are kept. If you already had a `statusLine`, it is replaced; the old one stays in the backup.
 
-Running it again updates the files. Start a new Claude Code session afterwards.
+Start a new Claude Code session afterwards.
+
+### Update
+
+Get the latest copy of this directory (for example `git pull` in your clone) and run `./install.sh` again. It replaces only the files that changed, after backing them up, and keeps your settings, other hooks and current `/larp` level. The status line changes right away; start a new session to load changes to `skills/larp-rainbow/` and to the hooks in `settings.json`.
+
+Every run adds a `settings.json.bak-<timestamp>`; delete old `*.bak-*` files when you no longer need them.
 
 ### Manual install
 
