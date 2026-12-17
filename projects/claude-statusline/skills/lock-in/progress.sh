@@ -35,7 +35,7 @@ esac
 clock=$(printf '%02d:%02d:%02d' $(( t / 3600 )) $(( t % 3600 / 60 )) $(( t % 60 )))
 # Level 2 swaps the emphasis: the label is the dimmer part and the timer the bright, bold one.
 if (( lvl == 2 )); then
-  printf '%s %s %s\n' "$icon" "$(paint "$text" 3 "$lvl" "" 0 75)" "$(paint "· $clock" 3 "$lvl" 1 $(( ${#text} + 1 )))"
+  printf '%s %s %s\n' "$icon" "$(paint "$text" 3 "$lvl" "" 0 85)" "$(paint "· $clock" 3 "$lvl" 1 $(( ${#text} + 1 )))"
 else
   printf '%s %s %s\n' "$icon" "$(paint "$text" 3 "$lvl" 1 0)" "$(paint "· $clock" 3 "$lvl" "" $(( ${#text} + 1 )) 75)"
 fi

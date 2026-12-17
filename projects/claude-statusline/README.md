@@ -77,7 +77,7 @@ One command sets all four segments. The prompt is caught by a hook and never rea
 | `/larp 0` | All four at level 0 (grey, "off" texts) |
 | `/larp 1`, `2`, `3` | All four at that level |
 
-Levels: 0 grey, 1 cool blues and greens, 2 yellow-green through orange to purple-red, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave. There may be a level above 3.
+Levels: 0 grey, 1 cool blues and greens, 2 yellow-green through orange and red to purple, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave. There may be a level above 3.
 
 | Segment | Level 0 | Levels 1 to 3 |
 | --- | --- | --- |
