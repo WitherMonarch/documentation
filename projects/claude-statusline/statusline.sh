@@ -115,7 +115,8 @@ else
       out=$("$seg" <<<"$input" 2>/dev/null)
       [[ -n $out ]] || continue
       # A quarter of the rainbow between one divider and the next.
-      [[ $level == 4 ]] && div=$(paint "│" 0 4 "" $(( n++ * 5 - 3 )))
+      [[ $level == 4 ]] && div=$(paint "│" 0 4 "" $(( n * 5 - 3 )))
+      n=$(( n + 1 ))
       extras+="  $div  $out"
     done
   fi
