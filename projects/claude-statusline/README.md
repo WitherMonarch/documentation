@@ -35,7 +35,7 @@ cd claude-statusline
 
 The script:
 
-1. Copies `statusline.sh` to `~/.claude/statusline.sh` and the `skills/` directories to `~/.claude/skills/` (`larp`, `swarm`, `no-mistakes`, `opsec`, `lock-in`). Any existing file it replaces with different content is backed up as `<file>.bak-<timestamp>`.
+1. Copies `statusline.sh` to `~/.claude/statusline.sh` and the `skills/` directories to `~/.claude/skills/` (`larp`, `larp-rainbow`, `swarm`, `no-mistakes`, `opsec`, `lock-in`). Any existing file it replaces with different content is backed up as `<file>.bak-<timestamp>`.
 2. Backs up `~/.claude/settings.json`, then sets `statusLine` and adds the hooks below. Hooks already present are not added twice, and your other settings and hooks are kept. If you already had a `statusLine`, it is replaced; the old one stays in the backup.
 
 Running it again updates the files. Start a new Claude Code session afterwards.
@@ -93,7 +93,7 @@ While lock-in is on, Claude Code's spinner shows lock-in lines instead of the bu
 - `~/.local/state/claude-toggles/`: levels, the hidden flag, lock-in timers (pruned after 7 days)
 - `~/.cache/no-mistakes/`: per-session counts, removed when the session ends
 - `~/.cache/claude-statusline/rate_limits.json`: the last rate limits seen
-- `~/.claude/settings.json`: `/larp` rewrites the `spinnerVerbs` key (spinner lines), keeping everything else. It writes the file in place and once more a second later, so a running session picks up the change. If you set your own `spinnerVerbs`, `/larp` replaces them.
+- `~/.claude/settings.json`: `/larp` rewrites the `spinnerVerbs` key (spinner lines), keeping everything else. It replaces the file in one step and once more a second later, so a running session picks up the change. If you set your own `spinnerVerbs`, `/larp` replaces them.
 
 `XDG_STATE_HOME` and `XDG_CACHE_HOME` are respected.
 
@@ -112,6 +112,7 @@ This removes the installed files and the `statusLine`, hook and `spinnerVerbs` e
 | `install.sh` | Install, update or uninstall |
 | `statusline.sh` | The status line and the SessionStart usage message |
 | `skills/larp/` | `/larp` command (`SKILL.md`, `hook.sh`), shared levels (`level.sh`), colours (`gradient.sh`) and spinner lines (`spinner.sh`) |
+| `skills/larp-rainbow/` | A small Claude Code mod (plugin) that can colour the words of the spinner line. Claude Code loads it by itself from `~/.claude/skills/` when a session starts |
 | `skills/swarm/` | swarm segment |
 | `skills/no-mistakes/` | no-mistakes segment, its fake counter and its prompt, stop and session-end hooks |
 | `skills/opsec/` | opsec segment and spinner taglines |
@@ -123,3 +124,4 @@ This removes the installed files and the `statusLine`, hook and `spinnerVerbs` e
 - [Claude Code hooks](https://code.claude.com/docs/en/hooks)
 - [Claude Code settings](https://code.claude.com/docs/en/settings)
 - [Claude Code skills](https://code.claude.com/docs/en/skills)
+- [Claude Code plugins](https://code.claude.com/docs/en/plugins)

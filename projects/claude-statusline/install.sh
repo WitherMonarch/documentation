@@ -85,7 +85,11 @@ uninstall_all() {
     echo "removed the statusLine, hooks and spinnerVerbs entries from $settings"
   fi
   for f in "${files[@]}"; do rm -f "$claude/$f"; done
-  for d in larp swarm no-mistakes opsec lock-in; do rmdir "$claude/skills/$d" 2>/dev/null || true; done
+  # Claude Code writes editor types into a loaded mod's folder.
+  rm -rf "$claude/skills/larp-rainbow/.claude-plugin/types"; rm -f "$claude/skills/larp-rainbow/tsconfig.json"
+  for d in larp-rainbow/.claude-plugin larp-rainbow/hooks larp-rainbow larp swarm no-mistakes opsec lock-in; do
+    rmdir "$claude/skills/$d" 2>/dev/null || true
+  done
   echo "removed the installed files (backups *.bak-* were kept)"
   echo "state left in place: ${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles,"
   echo "  ${XDG_CACHE_HOME:-$HOME/.cache}/no-mistakes and ${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline"
