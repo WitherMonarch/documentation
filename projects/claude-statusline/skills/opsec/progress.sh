@@ -3,7 +3,7 @@
 # Colours from larp/gradient.sh (opsec's offset is 2): 0 grey, 1-3 palette wave, 4 (secret max) rainbow.
 # Lit dots and the label share one wave (dots at positions 0, 2, 4; label from 6); unlit dots are grey.
 # Level 2 splits the colours: dots in red-orange shades, "OPSEC:" red-orange leaning red, "HARDENED" in the
-# level's full red-orange -> red palette.
+# level's full red-orange -> red -> purple-red palette.
 state="${XDG_STATE_HOME:-$HOME/.local/state}/claude-toggles/opsec"
 source "$HOME/.claude/skills/larp/level.sh"
 source "$HOME/.claude/skills/larp/gradient.sh"
