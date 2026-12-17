@@ -5,7 +5,7 @@
 #   /larp                   hide them when shown, show them when hidden
 #   /larp on|enable         show them
 #   /larp off|disable       hide them (status line segments and spinner lines)
-#   /larp <0|1|2|3|max>     show them and set all four to that level (4 also means max)
+#   /larp <0|1|2|3|max>     show them and set all four to that level (max is hidden: no message or hint names it)
 # Off: creates claude-toggles/larp.off; the other hooks and the status line check it and do
 # nothing. Levels are kept, so showing them again restores everything as it was.
 input="$(cat)"
@@ -28,7 +28,7 @@ case "${arg,,}" in
     rm -f "$off"
     "$skills/larp/spinner.sh"
     msg="larp: shown" ;;
-  0|1|2|3|4|max)
+  0|1|2|3|max)
     rm -f "$off"
     source "$skills/larp/level.sh"
     for s in "${extras[@]}"; do level_apply "$toggles/$s" "$arg"; done
@@ -36,7 +36,7 @@ case "${arg,,}" in
     "$skills/larp/spinner.sh"
     msg="larp: all four at level $LEVEL"
     (( LEVEL == 4 )) && msg="larp: everything MAX" ;;
-  *) msg="larp: use 0, 1, 2, 3 or max to set all four; on/off to show or hide; nothing to toggle" ;;
+  *) msg="larp: use 0, 1, 2 or 3 to set all four; on/off to show or hide; nothing to toggle" ;;
 esac
 jq -n --arg r "$msg" '{decision: "block", reason: $r}'
 exit 0

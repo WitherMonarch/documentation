@@ -12,7 +12,7 @@ level_read() {
 
 # level_apply FILE ARG: applies a command argument and writes the file.
 #   nothing: next public level (0 -> 1 -> 2 -> 3 -> 0; from max back to 0)
-#   0|off|disable: 0, remembering the level   1|2|3: that level   4|max: the secret max
+#   0|off|disable: 0, remembering the level   1|2|3: that level   max: the secret max (4 is not accepted)
 #   on|enable: the remembered level (1 if none)
 # Sets LEVEL (new) and PREV (old). Returns 1 for an unknown argument and writes nothing.
 level_apply() {
@@ -24,7 +24,7 @@ level_apply() {
   case "$a" in
     "") (( l >= 3 )) && LEVEL=0 || LEVEL=$(( l + 1 )) ;;
     0|off|disable) LEVEL=0 ;;
-    1|2|3|4) LEVEL=$a ;;
+    1|2|3) LEVEL=$a ;;
     max) LEVEL=4 ;;
     on|enable) LEVEL=$r ;;
     *) return 1 ;;

@@ -3,7 +3,7 @@
 A status line for [Claude Code](https://code.claude.com/docs/en/overview) that shows how much of the context window and the rate limits you have used, plus `/larp`: four purely cosmetic joke segments with animated colours.
 
 ```
-ctx ████░░░░░░  38% 383k/1M  │  5h ██░░░░░░░░  20%  │  7d ██░░░░░░░░  21%  │  SWARM IT █████░░░░░  10x  │  ⬤ Make NO mistakes! · 1,240 MISTAKES PREVENTED  │  🔐 ● ● ● OPSEC: HARDENED  │  🔥🔥 LOCKED IN · 00:12:41
+ctx ████░░░░░░  38% 383k/1M  │  5h ██░░░░░░░░  20%  │  7d ██░░░░░░░░  21%  │  SWARM IT ██████░░░  10x  │  ⬤ Make NO mistakes! · 1,240 MISTAKES PREVENTED  │  🔐 ● ● ● OPSEC: HARDENED  │  🔥🔥 LOCKED IN · 00:12:41
 ```
 
 ## What it shows
@@ -77,8 +77,7 @@ One command sets all four segments. The prompt is caught by a hook and never rea
 | `/larp 0` | All four at level 0 (grey, "off" texts) |
 | `/larp 1`, `2`, `3` | All four at that level |
 
-Levels: 0 grey, 1 cool blues and greens, 2 yellow-green through orange and red to purple, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave. There may be a level above 3.
-
+Levels: 0 grey, 1 cool blues and greens, 2 yellow-green through orange and red to purple, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave.
 | Segment | Level 0 | Levels 1 to 3 |
 | --- | --- | --- |
 | swarm | `Swarm 1x` | 5x, 10x, 15x multiplier bar |
