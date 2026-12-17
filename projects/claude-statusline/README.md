@@ -78,6 +78,7 @@ One command sets all four segments. The prompt is caught by a hook and never rea
 | `/larp 1`, `2`, `3` | All four at that level |
 
 Levels: 0 grey, 1 cool blues and greens, 2 yellow-green through orange and red to purple, 3 purple to pink. Each segment uses its own part of the palette, and the colours move in a slow wave.
+
 | Segment | Level 0 | Levels 1 to 3 |
 | --- | --- | --- |
 | swarm | `Swarm 1x` | 5x, 10x, 15x multiplier bar |
