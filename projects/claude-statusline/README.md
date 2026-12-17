@@ -86,7 +86,7 @@ Levels: 0 grey, 1 cool blues and greens, 2 warm orange to red, 3 purple to pink.
 | opsec | 🔓 `OPSEC: VULNERABLE` | 🔒 GUARDED, 🔐 HARDENED, 🛡️ FORTIFIED |
 | lock-in | 🔥 `geeked out` | locking in…, LOCKED IN, DEEP FOCUS, with a timer per session |
 
-While lock-in is on, Claude Code's spinner shows lock-in lines instead of the built-in verbs.
+While lock-in is on, Claude Code's spinner shows lock-in lines instead of the built-in verbs: "Locking in" at level 1, "Cooking" at level 2, "Deep focus" and "In the zone" at level 3. They are in `skills/lock-in/lines.txt`, one `<level> <text>` per line.
 
 ### Files it writes
 

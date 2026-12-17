@@ -68,7 +68,7 @@ uninstall_all() {
   if [[ -f $settings ]]; then
     backup "$settings"
     local lines taglines
-    lines="$(jq -R . "$src/skills/lock-in/lines.txt" | jq -s 'map(select(test("\\S")))')"
+    lines="$(sed 's/^[0-9] //' "$src/skills/lock-in/lines.txt" | jq -R . | jq -s 'map(select(test("\\S")))')"
     taglines="$(jq -R . "$src/skills/opsec/taglines.txt" | jq -s 'map(select(test("\\S")))')"
     update_settings '
       (if .statusLine.command == $s then del(.statusLine) else . end)
@@ -78,7 +78,7 @@ uninstall_all() {
           else . end)
       | if .hooks then .hooks |= with_entries(select(.value | length > 0)) else . end
       | if .hooks == {} then del(.hooks) else . end
-      | if .spinnerVerbs and (.spinnerVerbs.verbs == [] or .spinnerVerbs.verbs == $l or .spinnerVerbs.verbs == $t)
+      | if .spinnerVerbs and (.spinnerVerbs.verbs - $l == [] or .spinnerVerbs.verbs == $t)
         then del(.spinnerVerbs) else . end' --argjson l "$lines" --argjson t "$taglines"
     echo "removed the statusLine, hooks and spinnerVerbs entries from $settings"
   fi
