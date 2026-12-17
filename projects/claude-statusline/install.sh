@@ -28,12 +28,14 @@ mapfile -t files < <(cd "$src" && { echo statusline.sh; find skills -type f; } |
 
 backup() { [[ -e $1 ]] && cp -p "$1" "$1.bak-$stamp" && echo "backed up $1 -> $1.bak-$stamp"; return 0; }
 
-# update_settings FILTER [jq args...]: applies a jq filter to settings.json, validates, writes in place.
+# update_settings FILTER [jq args...]: applies a jq filter to settings.json, validates, then replaces the file in one step
+# (a running session never sees a half-written file), keeping its permissions.
 update_settings() {
-  local filter=$1 tmp; shift
-  tmp="$(mktemp "$settings.XXXXXX")"
+  local filter=$1 tmp target; shift
+  target="$(readlink -f "$settings")"
+  tmp="$(mktemp "$target.XXXXXX")"
   if jq --argjson h "$hooks" --arg s "$status_cmd" "$@" "$filter" "$settings" > "$tmp" && jq -e . "$tmp" >/dev/null; then
-    cat "$tmp" > "$settings"; rm -f "$tmp"
+    chmod --reference="$target" "$tmp"; mv -f "$tmp" "$target"
   else
     rm -f "$tmp"; die "could not update $settings (left unchanged)"
   fi
