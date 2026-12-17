@@ -15,11 +15,13 @@ case "$lvl" in
   3) icon="🛡️" text="OPSEC: FORTIFIED" ;;
   4) icon="😈" text="OPSEC DEMON (MAX)" ;;
 esac
-# Dots light up to the level; the max (4) lights all three.
+# Dots light up to the level; the max (4) shows three rainbow stars instead, about a third of the colour
+# wheel apart and cycling three times as fast as the label (one lap every 8 s).
 dots=""
 for (( i = 1; i <= 3; i++ )); do
   (( i > 1 )) && dots+=" "
-  if (( i <= lvl )); then dots+=$(paint "●" 2 "$lvl" "" $(( (i - 1) * 2 ))); else dots+=$'\e[90m●\e[0m'; fi
+  if (( lvl == 4 )); then dots+=$(RAINBOW_SPEED=45 paint "★" 2 4 "" $(( (i - 1) * 7 )))
+  elif (( i <= lvl )); then dots+=$(paint "●" 2 "$lvl" "" $(( (i - 1) * 2 ))); else dots+=$'\e[90m●\e[0m'; fi
 done
 if (( lvl == 2 )); then
   dots=$(paint_pair "●" "255 105 0|255 75 0|255 50 0" "" 0)" "$(paint_pair "●" "255 105 0|255 75 0|255 50 0" "" 2)" "$'\e[90m●\e[0m'
