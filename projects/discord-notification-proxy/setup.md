@@ -42,7 +42,7 @@ Unless noted, run the commands on the VM as root (`sudo -i`).
 
 **Unverified as written.** The tested VM was created by hand.
 
-- Create a Debian 13 **generic** cloud-image VM with 1 vCPU, 2 GB RAM and 16 GB disk, plus your SSH key and user through cloud-init. See [Cloud images with cloud-init on Proxmox](../../../guides/proxmox/cloud-image.md).
+- Create a Debian 13 **generic** cloud-image VM with 1 vCPU, 2 GB RAM and 16 GB disk, plus your SSH key and user through cloud-init. See [Cloud images with cloud-init on Proxmox](../../guides/proxmox/cloud-image.md).
 - Use the generic image, not `genericcloud`. The generic kernel is the one tested here.
 - If you rename the VM in Proxmox later, cloud-init may treat the next boot as a new instance. Its SSH host keys then change, and SSH clients warn about it. Discord isn't affected.
 
