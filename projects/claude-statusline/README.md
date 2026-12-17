@@ -3,7 +3,7 @@
 A status line for [Claude Code](https://code.claude.com/docs/en/overview) that shows how much of the context window and the rate limits you have used, plus `/larp`: four purely cosmetic joke segments with animated colours.
 
 ```
-ctx ████░░░░░░  38% 383k/1M  │  5h ██░░░░░░░░  20%  │  7d ██░░░░░░░░  21%  │  SWARM IT ██████░░░  10x  │  ⬤ Make NO mistakes! · 1,240 Mistakes prevented.  │  🔐 ● ● ● OPSEC: HARDENED  │  🔥🔥 LOCKED IN · 00:12:41
+ctx ████░░░░░░  38% 383k/1M  │  5h ██░░░░░░░░  20%  │  7d ██░░░░░░░░  21%  │  SWARM IT ██████░░░  10x  │  ⬤ Make NO mistakes! · 1,240 Mistakes prevented!  │  🔐 ● ● ● OPSEC: HARDENED  │  🔥🔥 LOCKED IN · 00:12:41
 ```
 
 ## What it shows
